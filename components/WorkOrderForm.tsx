@@ -870,7 +870,7 @@ export default function WorkOrderForm({
               disabled={!!busy}
               className="px-4 py-2 text-sm border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50"
             >
-              {busy === 'save' ? 'Saving…' : driverView ? 'Save' : 'Save draft'}
+              {busy === 'save' ? 'Saving…' : driverView ? 'Save' : (status === 'draft' || status === 'rejected') ? 'Save draft' : 'Save changes'}
             </button>
             {(status === 'draft' || status === 'rejected') && (
               <button

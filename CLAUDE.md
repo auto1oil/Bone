@@ -210,7 +210,14 @@ Each rule is enforced server-side (route check and/or RLS), never only in UI:
   Field staff may update an `orders` row only in its delivery columns
   (`guard_order_columns` trigger); everything else on an order is admin.
 - **Tickets**: office reviews, edits, approves, invoices; **deleting** a
-  ticket is admin only (plus a crew member's own unsubmitted draft).
+  ticket is admin only (plus a crew member's own unsubmitted draft). An
+  approved ticket stays editable by office/admin and each edit is logged
+  (`edited`, with what changed). An **invoiced** ticket is refused by the
+  PATCH route (photo attachments aside): an admin voids the invoice first
+  (`/api/invoices/[id]/void`, also the ticket page's "Void invoice to edit"),
+  which puts it back to Approved. The DELETE route takes a reason past a
+  draft, voids a live Bone invoice with the ticket, logs `deleted`, and
+  refuses a ticket invoiced in QuickBooks or already sent to the funding app.
 - **Hours / time clock**: employees clock themselves via
   `/api/time-clock/self` and may log `hours` rows; only an admin edits or
   deletes hours, edits or deletes clock sessions, or clocks someone else in

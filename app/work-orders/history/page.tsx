@@ -15,6 +15,7 @@ const TABS = [
   { key: 'approved', label: 'Approved', kinds: ['approved'] },
   { key: 'sent_back', label: 'Sent back', kinds: ['sent_back'] },
   { key: 'invoices', label: 'Invoices', kinds: ['invoiced', 'invoice_failed', 'invoice_voided'] },
+  { key: 'changes', label: 'Edits & deletes', kinds: ['edited', 'deleted', 'invoice_voided'] },
   { key: 'all', label: 'Everything', kinds: null },
 ] as const;
 type TabKey = (typeof TABS)[number]['key'];

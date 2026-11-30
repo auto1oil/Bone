@@ -1,6 +1,7 @@
 // GET    /api/work-orders/[id] — one ticket (RLS decides visibility).
 // PATCH  /api/work-orders/[id] — edit a ticket's fields, and optionally submit it.
-// DELETE /api/work-orders/[id] — remove a draft (its author, or an admin).
+// DELETE /api/work-orders/[id] — delete a ticket: an admin (any ticket, with a
+//        reason once it has left the driver), or a crew member's own draft.
 //
 // Only the editable columns are ever written here. Status moves are limited to
 // the one a crew member is allowed to make themselves — draft (or a ticket the
@@ -11,7 +12,9 @@ import { createClient } from '@/lib/supabase-server';
 import { createAdminClient } from '@/lib/supabase-admin';
 import { pickEditable, ORDER_LOCKED_FIELDS, stampSpan } from '@/lib/work-orders';
 import { loadOrder, jobPickProblem, jobFacts, noJobFacts, finishProblem, JOB_FACT_FIELDS } from '@/lib/ticket-rules';
-import { logTicketEvent } from '@/lib/ticket-events';
+import { logTicketEvent, describeChanges } from '@/lib/ticket-events';
+import { STATUS_LABEL, type WorkOrderStatus } from '@/lib/work-orders';
+import type { TicketInvoice } from '@/lib/invoices';
 import { withOrderMismatch } from '@/lib/order-match';
 import { requestBillOfSale, checkFactoringLink, sendTicketProgress } from '@/lib/factoring';
 import { runPlaceCheck } from '@/lib/place-check';
@@ -69,6 +72,17 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   const { data: actor } = await supabase
     .from('profiles').select('role, hauler_id, full_name, email').eq('id', user.id).single();
   const who = { id: user.id, name: actor?.full_name || actor?.email || null };
+
+  // An invoiced ticket is closed: the customer has been billed these
+  // numbers. An admin voids the invoice first, which reopens the ticket.
+  // Attaching a photo of the paper ticket changes no number and stays open.
+  const ATTACHMENTS = ['short_ticket_path', 'ticket_photo_path'];
+  if (before?.status === 'invoiced' && !Object.keys(patch).every((k) => ATTACHMENTS.includes(k))) {
+    return NextResponse.json({
+      ok: false,
+      error: 'This ticket is invoiced. An admin voids the invoice first; then it can be edited and invoiced again.',
+    }, { status: 400 });
+  }
   if (actor?.hauler_id && before && (before.order_id || before.hauler_load_id)) {
     for (const k of ORDER_LOCKED_FIELDS) delete patch[k];
     if (Object.keys(patch).length === 0) {
@@ -214,6 +228,12 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     await logTicketEvent(createAdminClient(), data, before.status === 'rejected' ? 'resubmitted' : 'finished', who);
   }
   if (movedTo) await logTicketEvent(createAdminClient(), data, 'moved_job', who, movedTo);
+  // An edit to a ticket the office already approved is put on the record,
+  // with what changed.
+  if (before && ['office_approved', 'funds_approved'].includes(before.status)) {
+    const changed = describeChanges(before, data, Object.keys(patch));
+    if (changed) await logTicketEvent(createAdminClient(), data, 'edited', who, changed);
+  }
 
   // Tell the office a ticket is waiting. Best-effort: a failed notify must not
   // fail the submit.
@@ -242,30 +262,70 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   return NextResponse.json({ ok: true, work_order: fresh });
 }
 
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(req: Request, { params }: { params: { id: string } }) {
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ ok: false, error: 'not signed in' }, { status: 401 });
 
   const { data: existing } = await supabase
     .from('work_orders')
-    .select('id, status, submitted_by')
+    .select('*')
     .eq('id', params.id)
     .maybeSingle();
   if (!existing) return NextResponse.json({ ok: false, error: 'not found' }, { status: 404 });
 
-  // Deleting a ticket is admin only — an invoiced ticket is a record. The one
+  // Deleting a ticket is admin only — an approved ticket is a record. The one
   // exception is a crew member discarding a draft they never submitted.
-  const { data: actor } = await supabase.from('profiles').select('role').eq('id', user.id).single();
+  const { data: actor } = await supabase.from('profiles').select('role, full_name, email').eq('id', user.id).single();
   const isAdmin = ['admin', 'master_admin'].includes(actor?.role || '');
-  if (!isAdmin && !(existing.submitted_by === user.id && existing.status === 'draft')) {
+  const ownDraft = existing.submitted_by === user.id && existing.status === 'draft';
+  if (!isAdmin && !ownDraft) {
     return NextResponse.json({ ok: false, error: 'only an admin can delete a ticket (or you, a draft you created)' }, { status: 403 });
   }
 
+  let reason = '';
+  try { reason = String(((await req.json()) as { reason?: string }).reason || '').trim(); } catch { /* no body */ }
+
+  // Once a ticket has left the driver it takes a reason, and two things
+  // stop it: money booked somewhere this app can't undo.
+  if (existing.status !== 'draft') {
+    if (existing.qb_invoice_id) {
+      return NextResponse.json({
+        ok: false,
+        error: `This ticket is invoiced in QuickBooks (#${existing.qb_invoice_number || existing.qb_invoice_id}). Void that invoice in QuickBooks first.`,
+      }, { status: 400 });
+    }
+    if (existing.factor_sent_at) {
+      return NextResponse.json({
+        ok: false,
+        error: 'This ticket has been handed to Auto 1 Funding. It can\u2019t be deleted here; have them cancel it on their side first.',
+      }, { status: 400 });
+    }
+    if (!reason) return NextResponse.json({ ok: false, error: 'say why it\u2019s being deleted' }, { status: 400 });
+  }
+
+  const db = createAdminClient();
+  // One of Bone's own invoices still standing on this ticket goes void with it.
+  const { data: liveRows } = await db.from('ticket_invoices').select('*').eq('work_order_id', params.id).neq('status', 'void');
+  const live = (liveRows as TicketInvoice[]) || [];
+
   // If the funding app was watching this ticket, tell it to let go. Best-effort.
-  await sendTicketProgress(createAdminClient(), params.id, { withdrawn: true });
+  await sendTicketProgress(db, params.id, { withdrawn: true });
 
   const { error } = await supabase.from('work_orders').delete().eq('id', params.id);
   if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 400 });
-  return NextResponse.json({ ok: true });
+
+  // The record of it: the ticket is gone, its line in the history is not.
+  const who = { id: user.id, name: actor?.full_name || actor?.email || null };
+  for (const inv of live) {
+    await db.from('ticket_invoices').update({
+      status: 'void', voided_at: new Date().toISOString(), voided_by: user.id, void_reason: `Ticket deleted: ${reason}`,
+    }).eq('id', inv.id);
+    await logTicketEvent(db, existing, 'invoice_voided', who, `INV-${inv.invoice_no}: ticket deleted`, { gone: true });
+  }
+  if (existing.status !== 'draft' || isAdmin) {
+    const was = STATUS_LABEL[existing.status as WorkOrderStatus] || existing.status;
+    await logTicketEvent(db, existing, 'deleted', who, `${was} ticket${reason ? `: ${reason}` : ''}`, { gone: true });
+  }
+  return NextResponse.json({ ok: true, voided: live.map((i) => i.invoice_no) });
 }

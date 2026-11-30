@@ -1,8 +1,9 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase-browser';
-import { STATUS_LABEL, STATUS_TONE, type WorkOrder, type WorkOrderStatus } from '@/lib/work-orders';
+import { STATUS_LABEL, STATUS_TONE, ticketLabel, type WorkOrder, type WorkOrderStatus } from '@/lib/work-orders';
 import WorkOrderForm from '@/components/WorkOrderForm';
 import PlaceCheckPanel from '@/components/PlaceCheckPanel';
 import TicketHistory from '@/components/TicketHistory';
@@ -22,6 +23,22 @@ export default function OfficeWorkOrderPage({ params }: { params: { id: string }
   const [invoiceMsg, setInvoiceMsg] = useState('');
   const [factorBusy, setFactorBusy] = useState(false);
   const [factorMsg, setFactorMsg] = useState('');
+  // Deleting a ticket and voiding its invoice are the admin's alone; the
+  // server holds the same line.
+  const router = useRouter();
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [adminBusy, setAdminBusy] = useState('');
+  const [adminMsg, setAdminMsg] = useState('');
+
+  useEffect(() => {
+    (async () => {
+      const supabase = createClient();
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      const { data: me } = await supabase.from('profiles').select('role').eq('id', user.id).single();
+      setIsAdmin(me?.role === 'admin' || me?.role === 'master_admin');
+    })();
+  }, []);
 
   useEffect(() => {
     (async () => {
@@ -62,6 +79,61 @@ export default function OfficeWorkOrderPage({ params }: { params: { id: string }
     if (json.ok) {
       const fresh = await fetch(`/api/work-orders/${wo.id}`, { cache: 'no-store' }).then((r) => r.json());
       if (fresh.ok) setWo(fresh.work_order as WorkOrder);
+    }
+  }
+
+  // An invoiced ticket is locked. Voiding its invoice puts it back to
+  // Approved, where it can be corrected and invoiced again under a new number.
+  async function voidToEdit() {
+    if (!wo?.invoice_no) return;
+    const reason = window.prompt(`Void INV-${wo.invoice_no} so this ticket can be edited?\n\nThe number is never reused; the corrected ticket gets a new invoice.\n\nWhy is it being voided?`)?.trim();
+    if (!reason) return;
+    setAdminBusy('void'); setAdminMsg('');
+    try {
+      const supabase = createClient();
+      const { data: inv } = await supabase.from('ticket_invoices').select('id')
+        .eq('invoice_no', wo.invoice_no).neq('status', 'void').maybeSingle();
+      if (!inv) { setAdminMsg('Could not find that invoice. Void it from the Invoices tab.'); return; }
+      const res = await fetch(`/api/invoices/${(inv as { id: string }).id}/void`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason }),
+      });
+      const json = await res.json();
+      if (!json.ok) { setAdminMsg(json.error || 'Could not void the invoice.'); return; }
+      const fresh = await fetch(`/api/work-orders/${wo.id}`, { cache: 'no-store' }).then((r) => r.json());
+      if (fresh.ok) setWo(fresh.work_order as WorkOrder);
+      setAdminMsg(`INV-${wo.invoice_no} is void. The ticket is back to Approved: make the changes, save, then Send Invoice.`);
+    } catch {
+      setAdminMsg('Network error — try again.');
+    } finally {
+      setAdminBusy('');
+    }
+  }
+
+  async function deleteTicket() {
+    if (!wo) return;
+    const past = wo.status !== 'draft';
+    const what = `${ticketLabel(wo)}${wo.job_name ? ` · ${wo.job_name}` : ''}`;
+    let reason = '';
+    if (past) {
+      reason = window.prompt(
+        `Delete ${what}?\n\nThis removes the ticket, its loads and its times for good. It can\u2019t be undone.`
+        + (wo.invoice_no ? `\n\nIt is invoiced as INV-${wo.invoice_no}; that invoice will be voided.` : '')
+        + '\n\nWhy is it being deleted? (kept in the history)',
+      )?.trim() || '';
+      if (!reason) return;
+    } else if (!window.confirm(`Delete this draft (${what})? It can\u2019t be undone.`)) return;
+    setAdminBusy('delete'); setAdminMsg('');
+    try {
+      const res = await fetch(`/api/work-orders/${wo.id}`, {
+        method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason }),
+      });
+      const json = await res.json();
+      if (!json.ok) { setAdminMsg(json.error || 'Could not delete the ticket.'); return; }
+      router.push('/work-orders');
+    } catch {
+      setAdminMsg('Network error — try again.');
+    } finally {
+      setAdminBusy('');
     }
   }
 
@@ -134,7 +206,7 @@ export default function OfficeWorkOrderPage({ params }: { params: { id: string }
 
       {(wo.status === 'office_approved' || wo.status === 'funds_approved') && !wo.qb_invoice_id && (
         <div className="bg-amber-50 border border-amber-200 rounded-md px-3 py-2 mb-3 flex items-center justify-between gap-3 flex-wrap">
-          <span className="text-sm text-amber-900">Approved but not invoiced yet.</span>
+          <span className="text-sm text-amber-900">Approved but not invoiced yet. It can still be edited below; what changes is kept in the history.</span>
           <button
             onClick={invoiceNow}
             disabled={invoiceBusy}
@@ -150,9 +222,18 @@ export default function OfficeWorkOrderPage({ params }: { params: { id: string }
         </p>
       )}
       {wo.invoice_no && (
-        <p className="text-sm text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-md px-3 py-2 mb-3">
-          Invoiced as INV-{wo.invoice_no}. It&apos;s on the <a href="/work-orders/invoices" className="underline">Invoices</a> tab.
-        </p>
+        <div className="text-sm text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-md px-3 py-2 mb-3 flex items-center justify-between gap-3 flex-wrap">
+          <span>
+            Invoiced as INV-{wo.invoice_no}. It&apos;s on the <a href="/work-orders/invoices" className="underline">Invoices</a> tab.
+            {' '}An invoiced ticket is locked{isAdmin ? '.' : '; an admin voids the invoice to change it.'}
+          </span>
+          {isAdmin && wo.status === 'invoiced' && (
+            <button onClick={voidToEdit} disabled={!!adminBusy}
+              className="px-3 py-1.5 text-sm border border-red-300 text-red-700 bg-white rounded-md hover:bg-red-50 disabled:opacity-50 font-medium">
+              {adminBusy === 'void' ? 'Voiding…' : 'Void invoice to edit'}
+            </button>
+          )}
+        </div>
       )}
       {invoiceMsg && <p className="text-sm text-gray-700 mb-3">{invoiceMsg}</p>}
 
@@ -185,7 +266,25 @@ export default function OfficeWorkOrderPage({ params }: { params: { id: string }
       )}
       {factorMsg && <p className="text-sm text-gray-700 mb-3">{factorMsg}</p>}
 
+      {adminMsg && <p className="text-sm text-gray-800 bg-gray-50 border border-gray-200 rounded-md px-3 py-2 mb-3">{adminMsg}</p>}
+
       <WorkOrderForm workOrder={wo} canApprove onSaved={setWo} />
+
+      {isAdmin && (
+        <div className="border border-red-200 rounded-lg px-4 py-3 mb-8 flex items-center justify-between gap-3 flex-wrap">
+          <div className="text-sm">
+            <div className="font-semibold text-red-800">Delete this ticket</div>
+            <div className="text-xs text-gray-600">
+              Admin only. Removes the ticket, its loads and times for good. A line stays in the history with who deleted it and why.
+              {wo.invoice_no ? ` Its invoice INV-${wo.invoice_no} is voided with it.` : ''}
+            </div>
+          </div>
+          <button onClick={deleteTicket} disabled={!!adminBusy}
+            className="px-4 py-2 text-sm border border-red-300 text-red-700 rounded-md hover:bg-red-50 disabled:opacity-50 font-medium">
+            {adminBusy === 'delete' ? 'Deleting…' : 'Delete ticket'}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

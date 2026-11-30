@@ -308,6 +308,26 @@ Crew fills the ticket → Completed (waiting on office) → Office approves?
                                                                    or by Auto 1 Funding if Factor Payment
 ```
 
+### Changing or deleting a ticket after it's approved
+
+- **Approved, not invoiced yet:** the office or an admin opens the ticket
+  (Tickets, tap the ticket), changes what's wrong and taps **Save changes**.
+  The history records who changed it and what changed (for example "Travel
+  hours 0.5 → 0.75"). Then Send Invoice as usual.
+- **Already invoiced:** the ticket is locked, because the customer has been
+  billed those numbers. An admin opens the ticket and taps **Void invoice to
+  edit**, and says why. The invoice is marked void (its number is never
+  reused), the ticket goes back to Approved, and it can be corrected and
+  invoiced again under a new number. An invoice raised in QuickBooks has to
+  be voided in QuickBooks.
+- **Delete a ticket:** admin only. Open the ticket, scroll to the bottom and
+  tap **Delete ticket**. Past a draft it asks why. The ticket, its loads and
+  its times are removed for good; a line stays in the history with who
+  deleted it and the reason. If the ticket has one of Bone's own invoices,
+  that invoice is voided with it. Two tickets can't be deleted here: one
+  invoiced in QuickBooks (void it there first) and one already handed to
+  Auto 1 Funding (they cancel it on their side first).
+
 ### Ticket history
 
 **Tickets, then History** is the permanent record of what the office did
@@ -316,7 +336,7 @@ invoice voided, sent to a driver, taken back, moved to another job, driver
 reminded. Each line has the ticket number, the job, who did it and when.
 
 - The tabs narrow it: Approved & sent back, Approved, Sent back, Invoices,
-  Everything. Search by ticket number, job, person or reason.
+  Edits & deletes, Everything. Search by ticket number, job, person or reason.
 - Tap a line to open the ticket. A line stays even if the ticket is later
   deleted.
 - Each ticket also shows its own **History** at the top when you open it.
