@@ -144,7 +144,9 @@ export default function WorkOrderList({
                 )}
               </div>
 
-              <div className="flex flex-col items-end gap-1.5 shrink-0">
+              {/* On a card with a button, the whole right side is dead ground:
+                  a click that misses the button must not open the ticket. */}
+              <div className={`flex flex-col items-end gap-1.5 shrink-0 ${action && action.when(wo) ? 'relative z-10 self-stretch cursor-default -my-3 -mr-4 py-3 pr-4 pl-3' : ''}`}>
                 <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${STATUS_TONE[wo.status as WorkOrderStatus]}`}>
                   {STATUS_LABEL[wo.status as WorkOrderStatus]}
                 </span>

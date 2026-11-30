@@ -230,7 +230,10 @@ export default function OrdersPage() {
                     </div>
                   )}
                 </Link>
-                <div className="flex items-center gap-2 shrink-0">
+                {/* On a card with a Send button the whole right side is dead
+                    ground, top to bottom: a click that misses Send must not
+                    open the order instead. */}
+                <div className={`flex gap-2 shrink-0 ${['open', 'active'].includes(o.status) ? 'relative z-10 self-stretch items-start cursor-default -my-3 -mr-4 py-3 pr-4 pl-3' : 'items-center'}`}>
                   {o.tickets > 0 && (
                     <span className="text-xs text-gray-600">
                       {o.tickets} {o.tickets === 1 ? 'ticket' : 'tickets'}
