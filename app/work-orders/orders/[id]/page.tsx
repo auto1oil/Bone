@@ -210,11 +210,11 @@ export default function OrderDetailPage({ params }: { params: { id: string } }) 
               return (
                 <div
                   key={t.id}
-                  className={`border rounded-md px-3 py-2 ${isFlagged ? 'border-red-300 bg-red-50' : 'border-gray-200'}`}
+                  className={`relative border rounded-md px-3 py-2 hover:shadow-sm transition ${isFlagged ? 'border-red-300 bg-red-50' : 'border-gray-200 hover:border-brand-300'}`}
                 >
                   <div className="flex justify-between items-start gap-3 flex-wrap">
                     <div className="min-w-0">
-                      <Link href={`/work-orders/${t.id}`} className="font-medium text-sm hover:text-brand-700">
+                      <Link href={`/work-orders/${t.id}`} className="font-medium text-sm hover:text-brand-700 after:absolute after:inset-0 after:content-['']">
                         {ticketLabel(t)} · {t.job_date || 'no date'}{t.paper ? ' · paper' : ''}
                         {t.unit_number ? ` · Unit ${t.unit_number}` : ''}
                         {t.driver_name ? ` · ${t.driver_name}` : ''}
@@ -249,13 +249,13 @@ export default function OrderDetailPage({ params }: { params: { id: string } }) 
                       {/* A started ticket still on the driver's phone: nudge them. */}
                       {(t.status === 'draft' || t.status === 'rejected') && (t.loads_count > 0 || t.paper) && (
                         <button onClick={() => remind(t)} disabled={busy === `r${t.id}`}
-                          className="text-xs text-brand-700 hover:underline disabled:opacity-50">
+                          className="relative z-10 text-xs text-brand-700 hover:underline disabled:opacity-50">
                           {busy === `r${t.id}` ? '…' : reminded === t.id ? 'Reminded ✓' : 'Remind now'}
                         </button>
                       )}
                       {isAdmin && t.status === 'draft' && t.assigned_to && !(t.loads_count > 0) && (
                         <button onClick={() => takeBack(t)} disabled={busy === t.id}
-                          className="text-xs text-red-600 hover:underline disabled:opacity-50">
+                          className="relative z-10 text-xs text-red-600 hover:underline disabled:opacity-50">
                           {busy === t.id ? '…' : 'Take back'}
                         </button>
                       )}
@@ -265,7 +265,7 @@ export default function OrderDetailPage({ params }: { params: { id: string } }) 
                     <button
                       onClick={() => clearFlag(t)}
                       disabled={busy === t.id}
-                      className="mt-2 px-2.5 py-1 text-xs rounded-md border border-red-300 bg-white hover:bg-red-100 disabled:opacity-50"
+                      className="relative z-10 mt-2 px-2.5 py-1 text-xs rounded-md border border-red-300 bg-white hover:bg-red-100 disabled:opacity-50"
                     >
                       {busy === t.id ? 'Saving…' : 'I checked it — allow'}
                     </button>

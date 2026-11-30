@@ -205,10 +205,12 @@ export default function OrdersPage() {
           {visible.map((o) => (
             <div
               key={o.id}
-              className="bg-white border border-gray-200 rounded-lg px-4 py-3 hover:border-brand-300"
+              className="relative bg-white border border-gray-200 rounded-lg px-4 py-3 hover:border-brand-300 hover:shadow-sm transition"
             >
               <div className="flex justify-between items-start gap-3 flex-wrap">
-                <Link href={`/work-orders/orders/${o.id}`} className="min-w-0 block flex-1">
+                {/* Stretched over the whole card, so a click anywhere opens the
+                    order; the Send button and its panel sit above it. */}
+                <Link href={`/work-orders/orders/${o.id}`} className="min-w-0 block flex-1 after:absolute after:inset-0 after:content-['']">
                   <span className="font-medium text-sm">
                     #{o.order_number}
                     {o.job_name ? ` · ${o.job_name}` : o.job_number ? ` · Job ${o.job_number}` : ''}
@@ -242,7 +244,7 @@ export default function OrdersPage() {
                         setSendFor(sendFor === o.id ? null : o.id);
                         setSendHauler(''); setSendTrucks('1');
                       }}
-                      className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${
+                      className={`relative z-10 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${
                         sendFor === o.id
                           ? 'bg-brand-700 text-white border-brand-700'
                           : 'bg-accent-400 text-white border-accent-400 hover:bg-accent-500'
@@ -258,7 +260,7 @@ export default function OrdersPage() {
               </div>
 
               {sendFor === o.id && (
-                <div className="mt-2 rounded-md border border-gray-200 bg-gray-50 p-3 flex items-end gap-3 flex-wrap">
+                <div className="relative z-10 mt-2 rounded-md border border-gray-200 bg-gray-50 p-3 flex items-end gap-3 flex-wrap">
                   <label className="text-xs text-gray-600">Hauler
                     <select
                       value={sendHauler}

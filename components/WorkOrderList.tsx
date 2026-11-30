@@ -106,10 +106,12 @@ export default function WorkOrderList({
       {visible.map((wo) => {
         const trucks = wo.job_number ? (trucksByJob.get(wo.job_number)?.size ?? 0) : 0;
         return (
-          <div key={wo.id} className="bg-white border border-gray-200 rounded-lg px-4 py-3">
+          // The whole card opens the ticket: the title link is stretched over
+          // it, and the button sits above that so it still does its own job.
+          <div key={wo.id} className="relative bg-white border border-gray-200 rounded-lg px-4 py-3 hover:border-brand-300 hover:shadow-sm transition">
             <div className="flex justify-between items-start gap-3 flex-wrap">
               <div className="min-w-0">
-                <Link href={`${hrefBase}/${wo.id}`} className="font-medium text-sm hover:text-brand-700">
+                <Link href={`${hrefBase}/${wo.id}`} className="font-medium text-sm hover:text-brand-700 after:absolute after:inset-0 after:content-['']">
                   {wo.job_number ? `Job ${wo.job_number}` : 'Untitled ticket'}
                   {wo.day_number ? ` · Day ${wo.day_number}` : ''}
                 </Link>
@@ -173,7 +175,7 @@ export default function WorkOrderList({
                   <button
                     onClick={() => runAction(wo)}
                     disabled={busyId === wo.id}
-                    className="px-2.5 py-1 text-xs bg-brand-700 text-white rounded-md hover:bg-brand-900 disabled:opacity-50 font-medium"
+                    className="relative z-10 px-2.5 py-1 text-xs bg-brand-700 text-white rounded-md hover:bg-brand-900 disabled:opacity-50 font-medium"
                   >
                     {busyId === wo.id ? action.busyLabel : action.label}
                   </button>
