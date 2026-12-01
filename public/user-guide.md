@@ -136,9 +136,15 @@ Time Clock tab, the only place anyone's hours are edited.
   your note.
 - A session clocked in but never out is highlighted and not counted until you
   set its end time.
-- **Work sites**: add each shop, yard or site with its radius. Employees can
-  only clock themselves in inside one of these. Tick Remote on an employee to
-  skip the geofence for out-of-state or field drivers.
+- **Work sites**: add each shop, yard or site with its radius. Shop staff
+  (mechanics, labor) can only clock themselves in inside one of these.
+  **Drivers clock in from anywhere**, because their day starts wherever the
+  truck is; the board shows where each clock in and out happened. Tick
+  Remote on anyone else who should be able to clock from the field. Until
+  a work site is added, nobody is held to one.
+- **The time clock never goes on a haul ticket.** It is the office's record
+  of the day. The time on the ticket comes from the driver's own **Arrived
+  at job** tap and their load stamps.
 
 ## Admin and office: orders, sending loads, approving tickets
 
@@ -455,6 +461,11 @@ right) and allow them when the phone asks.
    picked. When the office adds the job it shows up the next time you come
    back to the app, and nothing you've tapped is lost. The job has to be
    picked before you can finish.
+   **Arrived at job.** When you get to the job, tap the big **Arrived at
+   job** button near the top of the ticket. That time prints as the start on
+   the ticket. It is separate from clocking in: your clock in is for the
+   office and never shows on a ticket. Forgot to tap? Use **Type the time**.
+   Hours still bill from your first Load in to your last Unload out.
 3. **Stamp each load with one tap**: Load in when you arrive at the pit, Load
    out when you leave loaded, Unload in when you arrive at the job, Unload
    out when you leave empty. The time saves the instant you tap; your GPS
@@ -528,8 +539,9 @@ signed PDF is stored against the order. **Delivery Log** is your history.
 
 ### Hours
 
-The **Hours** tab has the time clock at the top: Clock in and Clock out,
-which only work inside a Bone work site unless an admin marked you remote.
+The **Hours** tab has the time clock at the top: Clock in and Clock out.
+It is also at the top of **My Tickets**. As a driver you can clock in from
+anywhere; your location is saved with it for the office.
 Below it, Log hours lets you record a day's hours with a note, and the list
 shows your week. You can't edit or delete an entry once saved; use **Forgot
 to clock in or out?** to send the admin the right times with a reason, and
@@ -591,10 +603,10 @@ For shop and yard staff the app is a time clock with a task list. Labor
 logins land on Hours; mechanics also get the driver screens above.
 
 **Clock in and out.** Open Hours and tap Clock in when you arrive and Clock
-out when you leave. The app checks your location against Bone's work sites,
-so it only works on site. If you're out of range it tells you how far the
-nearest site is; ask an admin if you should be allowed to clock from the
-field. While you're clocked in the app keeps a location breadcrumb for the
+out when you leave. For shop staff the app checks your location against
+Bone's work sites, so it only works on site. If you're out of range it tells
+you how far the nearest site is; ask an admin if you should be allowed to
+clock from the field. Drivers can clock in from anywhere. While you're clocked in the app keeps a location breadcrumb for the
 admin's board.
 
 **Forgot a punch?** Fill in Forgot to clock in or out? with the date, the

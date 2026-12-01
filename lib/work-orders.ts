@@ -117,6 +117,13 @@ export type WorkOrder = {
   // had: how many had it, and the first one's label (HT-n). Database only.
   paper_dup?: number | null;
   paper_dup_of?: string | null;
+  // When the driver got to the job, tapped on the ticket, with the phone's
+  // fix (null when the time was typed). The start that prints on the
+  // ticket; billed hours still run from the loads.
+  arrived_at?: string | null;
+  arrived_lat?: number | null;
+  arrived_lng?: number | null;
+  arrived_accuracy?: number | null;
   // Bone's own invoice number (INV-<n>) once one has been sent.
   invoice_no: number | null;
   // Paper copy: photos of a paper ticket plus typed totals, no stamps.
@@ -286,6 +293,7 @@ export const EDITABLE_FIELDS = [
   'foreman_signature_name', 'foreman_signature_signed_at',
   'start_at', 'stop_at', 'travel_hours', 'down_hours', 'extra_hours', 'report_time', 'rate', 'rate_unit',
   'paper', 'paper_hours', 'paper_loads', 'ticket_format',
+  'arrived_at', 'arrived_lat', 'arrived_lng', 'arrived_accuracy',
   'tonnage', 'tonnage_type', 'ticket_photo_path', 'short_ticket_path',
   'signature_path', 'contractor_id', 'payment_method', 'notes',
 ] as const;

@@ -1,13 +1,20 @@
 // POST /api/time-clock/self — an employee clocks THEMSELVES in/out from their
-// phone. Server-validated geofence: the clock is only allowed within an active
-// work site's radius, unless the employee is flagged remote. Records the
-// coordinates and the matched site on the time_clock row.
+// phone. Records the coordinates and the matched work site on the time_clock
+// row, for the office.
+//
+// Who has to be at a work site to clock: shop staff (mechanics, labor,
+// office), and only once a work site exists. A driver's workplace is the
+// truck — they start from the yard, from home or at a pit — so Bone's own
+// drivers clock from anywhere, as does anyone an admin flagged remote, and
+// everyone while no work site has been set up. A clock that can't be used is
+// worse than one that records where it was used.
 //
 // Body: { action: 'in' | 'out', lat?: number, lng?: number }
 
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase-server';
 import { createAdminClient } from '@/lib/supabase-admin';
+import { fmtDistance } from '@/lib/distance';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -40,15 +47,27 @@ export async function POST(req: Request) {
   const db = createAdminClient();
 
   // Is this employee allowed to clock from anywhere?
-  const { data: prof } = await db.from('profiles').select('remote_clock').eq('id', user.id).maybeSingle();
-  const remote = !!(prof as { remote_clock?: boolean } | null)?.remote_clock;
+  const { data: prof } = await db.from('profiles').select('remote_clock, role, hauler_id').eq('id', user.id).maybeSingle();
+  const p = prof as { remote_clock?: boolean; role?: string; hauler_id?: string | null } | null;
+  const { data: siteRows } = await db.from('work_sites').select('id, name, lat, lng, radius_m').eq('active', true);
+  const sites = (siteRows as Site[]) || [];
+  const boneDriver = p?.role === 'driver' && !p?.hauler_id;
+  const remote = !!p?.remote_clock || boneDriver || sites.length === 0;
+
+  // Shop staff are placed by their phone; without a fix there is nothing to
+  // place them with.
+  if (!remote && (lat == null || lng == null)) {
+    return NextResponse.json(
+      { ok: false, error: `Turn on location access for this app to clock ${action}. You need to be at a work site, and the app can\u2019t tell where you are.` },
+      { status: 403 },
+    );
+  }
 
   // Find the nearest active site within its radius (if we have coordinates).
   let matchedSite: Site | null = null;
   let nearest: { site: Site; dist: number } | null = null;
   if (lat != null && lng != null) {
-    const { data: sites } = await db.from('work_sites').select('id, name, lat, lng, radius_m').eq('active', true);
-    for (const s of (sites as Site[]) || []) {
+    for (const s of sites) {
       const dist = distanceM(lat, lng, s.lat, s.lng);
       if (!nearest || dist < nearest.dist) nearest = { site: s, dist };
       if (dist <= s.radius_m && (!matchedSite || dist < distanceM(lat, lng, matchedSite.lat, matchedSite.lng))) {
@@ -60,7 +79,7 @@ export async function POST(req: Request) {
   // Enforce the geofence unless the employee is remote.
   if (!remote && !matchedSite) {
     const nearMsg = nearest
-      ? ` Nearest site "${nearest.site.name}" is ${Math.round(nearest.dist)} m away (allowed within ${nearest.site.radius_m} m).`
+      ? ` Nearest site "${nearest.site.name}" is ${fmtDistance(nearest.dist)} away (allowed within ${fmtDistance(nearest.site.radius_m)}).`
       : ' No work sites are set up yet.';
     return NextResponse.json(
       { ok: false, error: `You're not at a work site, so you can't clock ${action}.${nearMsg} Ask an admin if this is wrong.` },
@@ -98,7 +117,7 @@ export async function POST(req: Request) {
       clock_in_tz: tz,
     });
     if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
-    return NextResponse.json({ ok: true, action, site: matchedSite?.name ?? (remote ? 'Remote' : null) });
+    return NextResponse.json({ ok: true, action, site: matchedSite?.name ?? null });
   }
 
   // action === 'out'
@@ -126,5 +145,5 @@ export async function POST(req: Request) {
     clock_out_tz: tz,
   }).eq('id', (open as { id: string }).id);
   if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
-  return NextResponse.json({ ok: true, action, site: matchedSite?.name ?? (remote ? 'Remote' : null) });
+  return NextResponse.json({ ok: true, action, site: matchedSite?.name ?? null });
 }

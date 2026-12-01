@@ -3602,3 +3602,15 @@ drop trigger if exists work_orders_form_no on public.work_orders;
 create trigger work_orders_form_no
   before insert or update on public.work_orders
   for each row execute function public.assign_form_no();
+
+
+-- ==========================================================================
+-- 54. Arrived at job
+-- ==========================================================================
+-- When the driver got to the job, tapped on the ticket, with the phone's fix.
+-- It is the start time that prints on the ticket. The time clock (clock in,
+-- clock out) is the office's own record and never goes on a ticket.
+alter table public.work_orders add column if not exists arrived_at       timestamptz;
+alter table public.work_orders add column if not exists arrived_lat      numeric(9,6);
+alter table public.work_orders add column if not exists arrived_lng      numeric(9,6);
+alter table public.work_orders add column if not exists arrived_accuracy numeric(10,2);

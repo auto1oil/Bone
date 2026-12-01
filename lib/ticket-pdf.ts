@@ -216,9 +216,11 @@ async function drawBoneTicket(
   fill('DRIVER', rx, R - 8, ry, wo.driver_name); ry -= rowStep;
   fill('TRUCK #', rx, R - 8, ry, wo.unit_number); ry -= rowStep;
   fill('PLATE #', rx, R - 8, ry, wo.plate_number); ry -= rowStep;
-  // START / END is the driver's own clock, as on the pad. (Start Haul / End
-  // Haul that bills is start_at / stop_at, shown under TRUCK HOURS below.)
-  fill('START', rx, rx + 110, ry, fmtClock(wo.driver_start_at));
+  // START / END is the driver's own clock, as on the pad: START is when
+  // they tapped "Arrived at job", or the first Load in when they didn't.
+  // (Start Haul / End Haul that bills is start_at / stop_at, shown under
+  // TRUCK HOURS below. The time clock never prints here.)
+  fill('START', rx, rx + 110, ry, fmtClock(wo.arrived_at || wo.driver_start_at));
   fill('END', rx + 120, R - 8, ry, fmtClock(wo.driver_end_at));
 
   // ---- The load table: two columns of fourteen, truck types on the right ----

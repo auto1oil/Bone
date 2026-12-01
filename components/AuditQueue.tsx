@@ -425,6 +425,11 @@ export default function AuditQueue() {
               {row('Phase', w.phase_code || '—', differs(w.phase_code, o?.phase_code))}
               {row('Pit', w.supplier || '—')}
               {row('Material', w.material || '—')}
+              {row('Arrived at job', w.arrived_at
+                ? <>{clock(w.arrived_at)}{w.arrived_lat != null && w.arrived_lng != null
+                  ? <> · <a href={`https://maps.google.com/?q=${w.arrived_lat},${w.arrived_lng}`} target="_blank" rel="noopener noreferrer" className="text-brand-700 underline decoration-dotted">map</a></>
+                  : <span className="text-gray-500"> · typed, no location</span>}</>
+                : <span className="text-gray-500">not tapped</span>)}
               {w.paper
                 ? row('Hours on the paper', hrs(w.paper_hours))
                 : row('Start – End', `${clock(w.start_at)} – ${clock(w.stop_at)} · ${onSiteHours(w.start_at, w.stop_at).toFixed(2)} h`)}

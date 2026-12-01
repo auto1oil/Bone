@@ -62,6 +62,12 @@ Check in this order and report which one it was:
     request, and the pick is checked (`jobPickProblem`: open, date in range).
   - **One open ticket a day**: a Bone crew POST that finds their draft for
     that date returns it instead of making another.
+  - **Arrived at job** (`work_orders.arrived_at` + lat/lng/accuracy): one
+    tap in the driver view, saved at once with the fix after; typed when
+    forgotten (no fix). It prints as START on the Bone ticket and as
+    "Arrived at pit/job" on Custom Trucking's. It does not move billed
+    hours, which still run from the loads. The time clock is the office's
+    record and never prints on a ticket.
   - **Loads**: four taps each (time saved at once, GPS after), a BOL photo
     per load (`ScanButton` kind `bol` reads ticket number and net tons),
     Undo by tapping a stamp, **Edit times** to type them (marked ✎ in
@@ -233,7 +239,9 @@ Each rule is enforced server-side (route check and/or RLS), never only in UI:
   draft, voids a live Bone invoice with the ticket, logs `deleted`, and
   refuses a ticket invoiced in QuickBooks or already sent to the funding app.
 - **Hours / time clock**: employees clock themselves via
-  `/api/time-clock/self` and may log `hours` rows; only an admin edits or
+  `/api/time-clock/self` and may log `hours` rows (Bone's own drivers from
+  anywhere, position recorded; shop staff inside a work site once one
+  exists, or when flagged remote); only an admin edits or
   deletes hours, edits or deletes clock sessions, or clocks someone else in
   or out (`time_clock own` is select-only).
 - **Users**: adding users, setting roles, resetting passwords — admin routes.

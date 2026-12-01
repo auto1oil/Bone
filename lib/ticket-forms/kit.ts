@@ -158,6 +158,7 @@ export type FormData = {
   pit: string;
   material: string;
   start: string; end: string;
+  arrived: string;        // tapped "Arrived at job"; '' when it wasn't
   truckHours: string; travel: string; extra: string; down: string; totalHours: string;
   // Hours on the job itself: the total less travel, for forms that list
   // travel on its own line.

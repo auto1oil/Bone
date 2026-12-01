@@ -8,7 +8,7 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase-browser';
 import TicketAttachment from '@/components/TicketAttachment';
 import TicketSignature from '@/components/TicketSignature';
-import LoadLines, { type LoadTotals } from '@/components/LoadLines';
+import LoadLines, { getFix, type LoadTotals } from '@/components/LoadLines';
 import CustomerPicker from '@/components/CustomerPicker';
 import HaulerOnTicket from '@/components/HaulerOnTicket';
 import { BRAND } from '@/lib/brand';
@@ -256,6 +256,12 @@ export default function WorkOrderForm({
   // Which company's ticket this prints on. The job can name it; the driver
   // or the office can change it.
   const [ticketForm, setTicketForm] = useState<string>(ticketFormat(workOrder?.ticket_format));
+  // When the driver got to the job: one tap, with the phone's fix. It is the
+  // start that prints on the ticket; the time clock is the office's own.
+  const [arrived, setArrived] = useState<string | null>(workOrder?.arrived_at ?? null);
+  const [arrivedGps, setArrivedGps] = useState<boolean>(workOrder?.arrived_lat != null);
+  const [typingArrival, setTypingArrival] = useState(false);
+  const [arrivalTime, setArrivalTime] = useState('');
   const [viewPref, setViewPref] = useState<'driver' | 'full'>('full');
   const isCrew =!!me && (CREW_ROLES.includes(me.role) || !!me.hauler_id);
   const driverView = !!me && (isCrew ? true : viewPref === 'driver');
@@ -606,6 +612,52 @@ export default function WorkOrderForm({
       if (json.ok) onSaved?.(json.work_order as WorkOrder);
       else setError(json.error || 'Could not save that.');
     } catch { /* it rides along on the next save */ }
+  }
+
+  // ---- Arrived at job ----
+  async function saveArrival(patch: Record<string, unknown>): Promise<boolean> {
+    if (!id) return false;
+    try {
+      const res = await fetch(`/api/work-orders/${id}`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(patch),
+      });
+      const json = await res.json();
+      if (!json.ok) { setError(json.error || 'Could not save the arrival time.'); return false; }
+      onSaved?.(json.work_order as WorkOrder);
+      return true;
+    } catch {
+      setError('Network error — the arrival time didn\u2019t save. Try again when you have signal.');
+      return false;
+    }
+  }
+  // The time is saved first, so a slow GPS never costs the driver the minute
+  // they arrived; the fix follows when the phone has one.
+  async function stampArrived() {
+    if (!id || locked || busy) return;
+    const at = new Date().toISOString();
+    setError(''); setBusy('arrive'); setArrived(at); setArrivedGps(false);
+    const ok = await saveArrival({ arrived_at: at, arrived_lat: null, arrived_lng: null, arrived_accuracy: null });
+    setBusy('');
+    if (!ok) { setArrived(null); return; }
+    const fix = await getFix();
+    if (fix && await saveArrival({ arrived_lat: fix.lat, arrived_lng: fix.lng, arrived_accuracy: fix.accuracy })) setArrivedGps(true);
+  }
+  // Forgot to tap: the time is typed, and carries no location to say so.
+  async function typeArrived() {
+    if (!id || locked || !/^\d{2}:\d{2}$/.test(arrivalTime)) return;
+    const day = draft.job_date || localToday();
+    const at = new Date(`${day}T${arrivalTime}:00`).toISOString();
+    setError(''); setBusy('arrive');
+    const ok = await saveArrival({ arrived_at: at, arrived_lat: null, arrived_lng: null, arrived_accuracy: null });
+    setBusy('');
+    if (ok) { setArrived(at); setArrivedGps(false); setTypingArrival(false); setArrivalTime(''); }
+  }
+  async function clearArrived() {
+    if (!id || locked || !window.confirm('Clear the arrival time?')) return;
+    setError(''); setBusy('arrive');
+    const ok = await saveArrival({ arrived_at: null, arrived_lat: null, arrived_lng: null, arrived_accuracy: null });
+    setBusy('');
+    if (ok) { setArrived(null); setArrivedGps(false); }
   }
 
   // Which company's ticket this is written on. Saves at once.
@@ -1062,6 +1114,51 @@ export default function WorkOrderForm({
           </div>
         )}
       </div>
+
+      {/* Arrived at job: the ticket's own start, apart from the time clock. */}
+      {id && (arrived || !locked) && (
+        <div className="bg-white border border-gray-200 rounded-lg p-4">
+          {arrived ? (
+            <div className="flex items-center justify-between gap-3 flex-wrap">
+              <div>
+                <div className="text-[10px] uppercase tracking-wide text-gray-500">Arrived at job</div>
+                <div className="text-xl font-bold tabular-nums">{clock(arrived)}</div>
+                <div className="text-[11px] text-gray-500">{arrivedGps ? 'Location saved.' : 'No location with this time.'} Prints as the start on the ticket.</div>
+              </div>
+              {!locked && (
+                <div className="flex gap-3 text-sm">
+                  <button type="button" onClick={() => { setTypingArrival(true); setArrivalTime(''); }} className="text-brand-700 underline decoration-dotted underline-offset-2">Change</button>
+                  <button type="button" onClick={clearArrived} disabled={!!busy} className="text-red-600 underline decoration-dotted underline-offset-2 disabled:opacity-50">Clear</button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <>
+              <button type="button" onClick={stampArrived} disabled={!!busy}
+                className="w-full py-3 text-base bg-brand-700 text-white rounded-lg font-semibold hover:bg-brand-900 disabled:opacity-50">
+                {busy === 'arrive' ? 'Saving…' : 'Arrived at job'}
+              </button>
+              <p className="text-[11px] text-gray-500 mt-2 text-center">
+                Tap when you get to the job. This is the time that goes on the ticket. Clocking in is separate and stays with the office.
+                {' '}
+                <button type="button" onClick={() => { setTypingArrival(true); setArrivalTime(''); }} className="text-brand-700 underline decoration-dotted underline-offset-2">
+                  Forgot to tap? Type the time
+                </button>
+              </p>
+            </>
+          )}
+          {typingArrival && !locked && (
+            <div className="mt-3 flex items-end gap-2 flex-wrap">
+              <label className="text-xs text-gray-600">Time you arrived
+                <input type="time" value={arrivalTime} onChange={(e) => setArrivalTime(e.target.value)} className={`${input} block mt-1 w-36`} />
+              </label>
+              <button type="button" onClick={typeArrived} disabled={!!busy || !arrivalTime}
+                className="px-3 py-1.5 text-sm bg-brand-700 text-white rounded-md hover:bg-brand-900 disabled:opacity-50">Save time</button>
+              <button type="button" onClick={() => setTypingArrival(false)} className="px-3 py-1.5 text-sm border border-gray-300 rounded-md hover:bg-gray-50">Cancel</button>
+            </div>
+          )}
+        </div>
+      )}
 
       {!id ? (
         <div className="bg-white border-2 border-dashed border-brand-700 rounded-xl p-4 text-center">

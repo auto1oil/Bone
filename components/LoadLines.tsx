@@ -42,7 +42,7 @@ type Fix = { lat: number; lng: number; accuracy: number } | null;
 
 // Best-effort location. Never rejects: a refused permission, a device with no
 // GPS, or a slow fix all resolve to null so the stamp still saves.
-function getFix(): Promise<Fix> {
+export function getFix(): Promise<Fix> {
   return new Promise((resolve) => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) return resolve(null);
     let settled = false;

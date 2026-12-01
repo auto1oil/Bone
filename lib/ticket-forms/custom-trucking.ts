@@ -56,7 +56,7 @@ export function draw(p: Pen, d: FormData) {
 
   // ---- Who and where ----
   const left: [string, string][] = [['COMPANY', d.carrier], ['TRUCK #', d.truck], ['CUSTOMER', d.customer], ['JOB NAME', d.jobName], ['PHASE +', d.phase]];
-  const rightSide: [string, string][] = [['DATE', d.date], ['PIT', d.pit], ['JOB ADDRESS', d.jobAddress], ['ARRIVED AT PIT/ JOB', d.start], ['END AT PIT / JOB', d.end]];
+  const rightSide: [string, string][] = [['DATE', d.date], ['PIT', d.pit], ['JOB ADDRESS', d.jobAddress], ['ARRIVED AT PIT/ JOB', d.arrived || d.start], ['END AT PIT / JOB', d.end]];
   y = 652;
   for (let i = 0; i < 5; i++) {
     p.text(left[i][0], 75, y, 7.5, serif);

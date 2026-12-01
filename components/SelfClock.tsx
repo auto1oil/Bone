@@ -2,8 +2,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase-browser';
 
-// Employee self clock-in/out from their phone. Grabs GPS and calls the
-// server, which enforces the geofence (must be at a work site unless remote).
+// Employee self clock-in/out from their phone. Sends the phone's position
+// when it has one and lets the server decide: drivers clock from anywhere,
+// shop staff need to be at a work site. The position is the office's record
+// of where the clock was used.
 
 type Open = { id: string; clock_in_at: string; clock_in_site_id: string | null };
 
@@ -30,7 +32,7 @@ export default function SelfClock() {
     if (o?.clock_in_site_id) {
       const { data: s } = await supabase.from('work_sites').select('name').eq('id', o.clock_in_site_id).maybeSingle();
       setSiteName((s as { name: string } | null)?.name ?? null);
-    } else setSiteName(o ? 'Remote / off-site' : null);
+    } else setSiteName(o ? 'off-site' : null);
   }, [supabase]);
   useEffect(() => { void load(); }, [load]);
 
@@ -48,13 +50,13 @@ export default function SelfClock() {
   async function toggle() {
     setBusy(true); setErr(''); setMsg('');
     const action = open ? 'out' : 'in';
+    // No fix is not a refusal here: the server knows who may clock without one.
     const pos = await getPos();
-    if (!pos) { setErr('Turn on location access for this app to clock in/out.'); setBusy(false); return; }
     try {
       const tz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return null; } })();
       const res = await fetch('/api/time-clock/self', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action, lat: pos.lat, lng: pos.lng, tz }),
+        body: JSON.stringify({ action, lat: pos?.lat ?? null, lng: pos?.lng ?? null, tz }),
       });
       const j = await res.json();
       if (!res.ok || !j.ok) setErr(j.error || `Could not clock ${action}.`);
@@ -89,7 +91,8 @@ export default function SelfClock() {
       {msg && <p className="text-xs text-emerald-700 mt-2">{msg}</p>}
       {err && <p className="text-xs text-red-600 mt-2">{err}</p>}
       <p className="text-[11px] text-gray-400 mt-2">
-        Uses your phone&apos;s location — you must be at a work site to clock in/out (unless an admin set you as remote).
+        Your location is saved with each clock in and out for the office. Drivers can clock in from anywhere; shop staff
+        need to be at a work site.
       </p>
     </div>
   );

@@ -107,6 +107,7 @@ export async function drawCustomerForm(
     pit: wo.supplier || '',
     material: wo.material || '',
     start: clock(wo.start_at), end: clock(wo.stop_at),
+    arrived: clock(wo.arrived_at ?? null),
     truckHours: hrs(truckHours(wo)),
     travel: hrs(wo.travel_hours), extra: hrs(wo.extra_hours), down: hrs(wo.down_hours),
     totalHours: hrs(totalHours(wo)),

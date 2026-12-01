@@ -1,6 +1,8 @@
 'use client';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { createClient } from '@/lib/supabase-browser';
+import SelfClock from '@/components/SelfClock';
 import WorkOrderList from '@/components/WorkOrderList';
 import TodayCards from '@/components/TodayCards';
 
@@ -17,6 +19,18 @@ const FILTERS = [
 
 export default function MyTicketsPage() {
   const [filter, setFilter] = useState<string>('');
+  // Bone's own people get the time clock here, where their day starts. A
+  // lessor's driver isn't on Bone's clock.
+  const [boneStaff, setBoneStaff] = useState(false);
+  useEffect(() => {
+    (async () => {
+      const supabase = createClient();
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      const { data: me } = await supabase.from('profiles').select('role, hauler_id').eq('id', user.id).single();
+      setBoneStaff(!!me && !me.hauler_id && ['driver', 'mechanic', 'labor'].includes(me.role));
+    })();
+  }, []);
 
   return (
     <div>
@@ -30,6 +44,7 @@ export default function MyTicketsPage() {
         </Link>
       </div>
 
+      {boneStaff && <SelfClock />}
       <TodayCards />
 
       <div className="flex gap-2 mb-4 flex-wrap">

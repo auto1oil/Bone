@@ -177,6 +177,7 @@ export default function OfficeWorkOrderPage({ params }: { params: { id: string }
 
   const name = (id: string | null) => (id ? (people[id]?.full_name || people[id]?.email || 'Staff') : null);
   const trail = [
+    { label: 'Arrived at job', who: null, at: wo.arrived_at ?? null },
     { label: 'Submitted', who: name(wo.submitted_by), at: wo.submitted_at },
     { label: 'Office', who: name(wo.office_approved_by), at: wo.office_approved_at },
     { label: 'Contractor', who: name(wo.contractor_approved_by), at: wo.contractor_approved_at },
