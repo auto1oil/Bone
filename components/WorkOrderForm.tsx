@@ -14,7 +14,7 @@ import HaulerOnTicket from '@/components/HaulerOnTicket';
 import { BRAND } from '@/lib/brand';
 import { orderLabel, ticketDefaultsFrom, type JobOrder } from '@/lib/job-orders';
 import {
-  onSiteHours, totalHours, ticketAmount, billableUnit, billableQuantity, ticketLabel,
+  onSiteHours, totalHours, ticketAmount, billableUnit, billableQuantity, ticketLabel, formNumber,
   type WorkOrder,
 } from '@/lib/work-orders';
 import { runsOn } from '@/lib/ticket-rules';
@@ -951,7 +951,10 @@ export default function WorkOrderForm({
           </div>
           <div className="text-right">
             <div className="text-[10px] uppercase tracking-wide text-gray-500">Haul ticket{paper ? ' · paper copy' : ''}</div>
-            <div className="text-xl font-bold text-accent-400 tabular-nums">{workOrder ? ticketLabel(workOrder) : 'New'}</div>
+            {/* The form's own number once the ticket is in; the app's reference
+                small beneath it. */}
+            <div className="text-xl font-bold text-accent-400 tabular-nums">{workOrder ? (formNumber(workOrder) || ticketLabel(workOrder)) : 'New'}</div>
+            {workOrder && formNumber(workOrder) && <div className="text-[10px] text-gray-500 tabular-nums">{ticketLabel(workOrder)}</div>}
           </div>
         </div>
 

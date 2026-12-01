@@ -13,7 +13,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { BRAND } from '@/lib/brand';
-import { resolveTicketBilling, ticketDescription, ticketLabel, type WorkOrder } from '@/lib/work-orders';
+import { resolveTicketBilling, ticketDescription, ticketLabel, formNumber, type WorkOrder } from '@/lib/work-orders';
 import { ensureTicketPdf } from '@/lib/ticket-pdf';
 import { buildInvoicePdf, dueDateFor, invoiceLabel, type InvoiceForPdf } from '@/lib/invoice-pdf';
 import { sendEmail, looksLikeEmail } from '@/lib/email';
@@ -79,9 +79,11 @@ export async function createTicketInvoice(db: SupabaseClient, workOrderId: strin
     customer_address: customer.address,
     job_name: wo.job_name,
     job_number: wo.job_number,
-    ticket_label: ticketLabel(wo),
+    // The number on the ticket the customer is holding, with the app's own
+    // reference beside it.
+    ticket_label: formNumber(wo) ? `${formNumber(wo)} (${ticketLabel(wo)})` : ticketLabel(wo),
     job_date: wo.job_date,
-    description: [ticketDescription(wo), wo.job_date ? `hauled ${wo.job_date}` : null, `ticket ${ticketLabel(wo)}`].filter(Boolean).join(' · '),
+    description: [ticketDescription(wo), wo.job_date ? `hauled ${wo.job_date}` : null, `ticket ${formNumber(wo) || ticketLabel(wo)}`].filter(Boolean).join(' · '),
     quantity: billing.qty,
     unit: billing.unit,
     rate: billing.rate,

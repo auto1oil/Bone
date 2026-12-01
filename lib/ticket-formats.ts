@@ -25,3 +25,21 @@ export function ticketFormatInfo(key: string | null | undefined) {
   const k = ticketFormat(key);
   return TICKET_FORMATS.find((f) => f.key === k)!;
 }
+
+// How each form writes its sheet number, as its paper pad prints it: Bone
+// pads to six digits (055901), Custom Trucking prints the pad's "2023-"
+// before a four-digit number, the rest print the number as it is.
+export function formNumberText(key: string | null | undefined, n: number): string {
+  const k = ticketFormat(key);
+  const digits = String(Math.trunc(Number(n)));
+  if (k === 'bone') return digits.padStart(6, '0');
+  if (k === 'custom_trucking') return `2023-${digits.padStart(4, '0')}`;
+  return digits;
+}
+
+// The other way, for the office typing the next number in: the trailing
+// run of digits, so "2023-0541" and "541" both mean 541.
+export function parseFormNumber(text: string): number | null {
+  const m = text.trim().match(/(\d{1,15})\D*$/);
+  return m ? Number(m[1]) : null;
+}

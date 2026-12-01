@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { PLACE_RADIUS_FT } from '@/lib/place-radius';
+import { TICKET_FORMATS, formNumberText, parseFormNumber } from '@/lib/ticket-formats';
 import { fromFeet, toFeet } from '@/lib/distance';
 import AdminSubNav from '@/components/AdminSubNav';
 import { createClient } from '@/lib/supabase-browser';
@@ -40,6 +41,11 @@ export default function WorkOrderSetupPage() {
   // How close a load stamp has to be to the pit or the site, in feet.
   const [placeFeet, setPlaceFeet] = useState(String(PLACE_RADIUS_FT));
   const [savedPlace, setSavedPlace] = useState('');
+  // The last number handed out on each ticket form; the next ticket gets
+  // the one after. null until loaded (or when the SQL hasn't been run).
+  const [counters, setCounters] = useState<Record<string, number> | null>(null);
+  const [nextDraft, setNextDraft] = useState<Record<string, string>>({});
+  const [counterMsg, setCounterMsg] = useState<{ key: string; ok: boolean; text: string } | null>(null);
   const [factorUrl, setFactorUrl] = useState('');
   const [factorKey, setFactorKey] = useState('');
   const [savedFactor, setSavedFactor] = useState(false);
@@ -70,6 +76,7 @@ export default function WorkOrderSetupPage() {
         setIsAdmin(me?.role === 'master_admin' || me?.role === 'admin');
       }
       await loadRates();
+      await loadCounters();
       // The QuickBooks catalog is only reachable through the server route.
       try {
         const res = await fetch('/api/quickbooks/items', { cache: 'no-store' });
@@ -102,6 +109,26 @@ export default function WorkOrderSetupPage() {
     ], { onConflict: 'key' });
     setSavedItem(true);
     setTimeout(() => setSavedItem(false), 1500);
+  }
+
+  async function loadCounters() {
+    const { data, error } = await supabase.from('ticket_form_counters').select('format, last_no');
+    if (error) { setCounters(null); return; }
+    setCounters(Object.fromEntries(((data as { format: string; last_no: number }[]) || []).map((r) => [r.format, Number(r.last_no)])));
+  }
+
+  // Move a form's numbering: skip the next number (a paper sheet used it),
+  // or jump to a number typed in. The database never hands out a number a
+  // ticket on that form already has, whatever is set here.
+  async function setNextNumber(key: string, next: number, note: string) {
+    setCounterMsg(null);
+    if (!Number.isFinite(next) || next < 1) { setCounterMsg({ key, ok: false, text: 'Type the next number to use.' }); return; }
+    const { error } = await supabase.from('ticket_form_counters')
+      .upsert([{ format: key, last_no: Math.trunc(next) - 1 }], { onConflict: 'format' });
+    if (error) { setCounterMsg({ key, ok: false, text: 'Could not save that.' }); return; }
+    setNextDraft((d) => { const n = { ...d }; delete n[key]; return n; });
+    await loadCounters();
+    setCounterMsg({ key, ok: true, text: note });
   }
 
   // Stored in metres, typed in feet. Admin only — RLS says the same.
@@ -193,6 +220,53 @@ export default function WorkOrderSetupPage() {
         )}
         {itemId && <p className="text-xs text-gray-500 mt-2">Billing as <strong>{itemName || itemId}</strong>.</p>}
         {savedItem && <p className="text-xs text-emerald-700 mt-1">Saved ✓</p>}
+      </div>
+
+      <div className="bg-white border border-gray-200 rounded-lg p-4 mb-5">
+        <h2 className="font-semibold mb-1">Ticket numbers</h2>
+        <p className="text-xs text-gray-500 mb-3">
+          Each ticket form has its own run of numbers, carried on from its paper pad. A ticket takes the next number of its
+          form when the driver finishes it. If a paper sheet with a number was used, tap <strong>Skip</strong> so the app
+          doesn&apos;t use it too. A paper copy uploaded with its sheet number typed in is skipped automatically.
+        </p>
+        {counters === null ? (
+          <p className="text-sm text-amber-800">Ticket numbers aren&apos;t set up yet. Run the latest SQL from supabase-setup.sql.</p>
+        ) : (
+          <div className="divide-y divide-gray-100 border border-gray-200 rounded-md">
+            {TICKET_FORMATS.map((f) => {
+              const next = (counters[f.key] ?? 0) + 1;
+              const typed = nextDraft[f.key];
+              return (
+                <div key={f.key} className="px-3 py-2">
+                  <div className="flex items-center justify-between gap-3 flex-wrap">
+                    <div className="min-w-0">
+                      <div className="text-sm font-medium">{f.label}</div>
+                      <div className="text-xs text-gray-600">Next ticket: <strong className="tabular-nums">{formNumberText(f.key, next)}</strong></div>
+                    </div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <button
+                        onClick={() => { if (window.confirm(`Skip ${formNumberText(f.key, next)} on ${f.label}? The next ticket will be ${formNumberText(f.key, next + 1)}.`)) setNextNumber(f.key, next + 1, `Skipped ${formNumberText(f.key, next)}.`); }}
+                        className="px-2.5 py-1 text-xs border border-gray-300 rounded-md hover:bg-gray-50">
+                        Skip {formNumberText(f.key, next)}
+                      </button>
+                      <input value={typed ?? ''} onChange={(e) => setNextDraft((d) => ({ ...d, [f.key]: e.target.value }))}
+                        placeholder="Set next #" inputMode="numeric" className={`${input} w-28`} />
+                      <button
+                        disabled={!typed?.trim()}
+                        onClick={() => { const n = parseFormNumber(typed || ''); if (n == null) { setCounterMsg({ key: f.key, ok: false, text: 'Type the next number to use.' }); return; } setNextNumber(f.key, n, `Next ticket will be ${formNumberText(f.key, n)}.`); }}
+                        className="px-2.5 py-1 text-xs bg-brand-700 text-white rounded-md hover:bg-brand-900 disabled:opacity-40">
+                        Set
+                      </button>
+                    </div>
+                  </div>
+                  {counterMsg?.key === f.key && (
+                    <p className={`text-xs mt-1 ${counterMsg.ok ? 'text-emerald-700' : 'text-red-600'}`}>{counterMsg.text}</p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {isAdmin && (

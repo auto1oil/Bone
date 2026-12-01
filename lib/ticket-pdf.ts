@@ -23,7 +23,7 @@ import { yardClock, yardStamp } from '@/lib/yard-time';
 import { TRUCK_TYPES, MAX_LOADS } from '@/lib/truck-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
-  totalHours, truckHours, ticketLabel, totalLoadTons, countLoads,
+  totalHours, truckHours, ticketLabel, formNumber, totalLoadTons, countLoads,
   type WorkOrder, type WorkOrderLoad,
 } from '@/lib/work-orders';
 
@@ -166,9 +166,13 @@ async function drawBoneTicket(
   // The ticket's own number (HT-n), and the paper pad's number beside it
   // when the driver ran a paper ticket.
   {
-    const tn = [ticketLabel(wo), wo.ticket_number ? `#${wo.ticket_number}` : null].filter(Boolean).join('  ·  ');
+    const sheet = formNumber(wo);
+    const tn = sheet || ticketLabel(wo);
     text(tn, R - bold.widthOfTextAtSize(tn, 11) - 6, 738, 11, bold);
-    if (wo.paper) text('PAPER COPY', R - bold.widthOfTextAtSize('PAPER COPY', 7) - 6, 728, 7, bold);
+    // Under it, small: the app's own reference, and whether this is a copy
+    // of a paper sheet.
+    const under = [sheet ? ticketLabel(wo) : null, wo.paper ? 'PAPER COPY' : null].filter(Boolean).join('  ·  ');
+    if (under) text(under, R - bold.widthOfTextAtSize(under, 7) - 6, 728, 7, bold);
   }
 
   // ---- Outer box ----
@@ -393,7 +397,7 @@ async function appendProof(
   loads: WorkOrderLoad[],
 ): Promise<void> {
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
-  const label = ticketLabel(wo);
+  const label = formNumber(wo) || ticketLabel(wo);
   if (wo.paper) {
     for (const [i, p] of [wo.ticket_photo_path, wo.short_ticket_path].entries()) {
       if (!p) continue;

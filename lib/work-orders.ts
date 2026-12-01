@@ -12,6 +12,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createInvoice, fetchInvoicePdf, attachFileToInvoice } from '@/lib/quickbooks';
 import { ensureTicketPdf } from '@/lib/ticket-pdf';
+import { ticketFormat, formNumberText } from '@/lib/ticket-formats';
 
 export const WORK_ORDER_STATUSES = [
   'draft',
@@ -108,6 +109,10 @@ export type WorkOrder = {
   ticket_no: number | null;
   // Which form the ticket prints on (lib/ticket-formats.ts); null = Bone's.
   ticket_format: string | null;
+  // The ticket's number on its form, from that form's own run; null until
+  // the ticket leaves the driver. Written only by the database.
+  form_no?: number | null;
+  form_no_format?: string | null;
   // Bone's own invoice number (INV-<n>) once one has been sent.
   invoice_no: number | null;
   // Paper copy: photos of a paper ticket plus typed totals, no stamps.
@@ -175,6 +180,20 @@ export type WorkOrder = {
 export function ticketLabel(wo: { ticket_no?: number | null; id?: string | null }): string {
   if (wo.ticket_no != null) return `HT-${wo.ticket_no}`;
   return wo.id ? wo.id.slice(0, 6).toUpperCase() : 'New';
+}
+
+// The number printed on the ticket's form, where the paper pad prints its
+// own: a paper copy's typed sheet number, else the form's next number once
+// the ticket has one. Null while it's still a draft.
+export function formNumber(wo: {
+  paper?: boolean | null; ticket_number?: string | null;
+  ticket_format?: string | null; form_no?: number | null; form_no_format?: string | null;
+}): string | null {
+  const typed = (wo.ticket_number || '').trim();
+  if (wo.paper && typed) return typed;
+  const fmt = ticketFormat(wo.ticket_format);
+  if (wo.form_no != null && wo.form_no_format === fmt) return formNumberText(fmt, wo.form_no);
+  return null;
 }
 
 export type WorkOrderLoad = {

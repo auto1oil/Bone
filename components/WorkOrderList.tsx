@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import {
-  STATUS_LABEL, STATUS_TONE, totalHours, ticketAmount, billableUnit, billableQuantity,
+  STATUS_LABEL, STATUS_TONE, totalHours, ticketAmount, billableUnit, billableQuantity, formNumber,
   type WorkOrder, type WorkOrderStatus,
 } from '@/lib/work-orders';
 
@@ -122,6 +122,7 @@ export default function WorkOrderList({
                 )}
                 <div className="text-xs text-gray-500 mt-0.5">
                   {[
+                    formNumber(wo) ? `#${formNumber(wo)}` : null,
                     wo.job_name || null,
                     wo.job_date,
                     wo.unit_number ? `Unit ${wo.unit_number}` : null,

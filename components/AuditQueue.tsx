@@ -3,7 +3,7 @@ import { Fragment, useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase-browser';
 import {
-  totalHours, ticketAmount, onSiteHours, billableUnit, billableQuantity, ticketLabel,
+  totalHours, ticketAmount, onSiteHours, billableUnit, billableQuantity, ticketLabel, formNumber,
   type WorkOrder, type WorkOrderLoad,
 } from '@/lib/work-orders';
 import type { JobOrder } from '@/lib/job-orders';
@@ -401,7 +401,7 @@ export default function AuditQueue() {
           {/* ---- Right: the haul ticket, as turned in ---- */}
           <div className="rounded-md border border-gray-200 bg-white p-3 text-sm">
             <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1.5">
-              The haul ticket · {ticketLabel(w)}{w.paper ? ' · paper copy' : ''}
+              The haul ticket · {formNumber(w) ? `#${formNumber(w)} · ` : ''}{ticketLabel(w)}{w.paper ? ' · paper copy' : ''}
             </p>
             <dl>
               {row('Date', w.job_date || '—', !!o && !!w.job_date && ((!!o.start_date && w.job_date < o.start_date) || (!!o.end_date && w.job_date > o.end_date)))}

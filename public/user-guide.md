@@ -367,9 +367,25 @@ out like that company's paper pad with its name at the top:
   job, pit, times, each load's times, ticket number and tons, totals, travel,
   comments and both signatures. Boxes the app doesn't collect (trailer,
   lunch, mileage, employee number) stay blank.
-- The number on the form is Bone's ticket number (HT-…), not the pad's
-  serial. A day with more loads than the form holds runs onto a second
-  sheet marked "continued".
+- **Each form has its own ticket numbers**, carried on from that company's
+  paper pad: Bone from 055901, Custom Trucking from 2023-0541, Arise from
+  22065, Whitaker from 110458, Utah Home Building from 13652, One Source
+  Materials from 61306, Sunroc from 65902. A ticket takes the next number
+  of its form when the driver finishes it, and it prints where the pad
+  prints its number. The app's own reference (HT-…) stays on the ticket in
+  small print so the office can always find it.
+  - A ticket still with the driver has no form number yet.
+  - A **paper copy** keeps the number typed from its own sheet, and the app
+    skips that number so no digital ticket repeats it.
+  - **Skip a number by hand** on Tickets, Setup, under Ticket numbers: tap
+    **Skip** beside the form, or type the next number to use and tap
+    **Set**. Use it when a paper sheet was used and not uploaded. Whatever
+    is set there, a number already on a ticket of that form is never given
+    out again.
+  - A ticket moved to a different form takes the next number of the new
+    form; its old number is not reused.
+- A day with more loads than the form holds runs onto a second sheet marked
+  "continued".
 - The BOL photos follow the form in the PDF, same as on the Bone ticket.
   The form only changes how the ticket prints; hours, billing and the audit
   work the same.

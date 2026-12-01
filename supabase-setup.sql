@@ -3468,3 +3468,101 @@ create policy "ticket events read" on public.work_order_events for select to aut
     public.is_admin() or public.has_role(array['office'])
     or work_order_id in (select id from public.work_orders where submitted_by = auth.uid())
   );
+
+
+-- ==========================================================================
+-- 53. Ticket numbers per form
+-- ==========================================================================
+-- Each ticket form carries its own run of numbers, continuing from the last
+-- sheet of that company's paper pad. A ticket takes the next number of its
+-- form when it leaves the driver (anything past a draft), and takes a new
+-- one if it is later moved to a different form. HT-n (ticket_no) stays the
+-- app's own reference; this is the number printed where the pad prints its.
+alter table public.work_orders add column if not exists form_no bigint;
+alter table public.work_orders add column if not exists form_no_format text;
+create index if not exists work_orders_form_no_idx on public.work_orders (form_no_format, form_no);
+
+-- last_no is the last number handed out; the next ticket gets last_no + 1.
+create table if not exists public.ticket_form_counters (
+  format  text primary key,
+  last_no bigint not null default 0
+);
+-- Where each pad stood when the app took over. Only ever seeded: re-running
+-- this file never moves a counter back.
+insert into public.ticket_form_counters (format, last_no) values
+  ('bone', 55900),
+  ('custom_trucking', 540),
+  ('arise', 22064),
+  ('whitaker', 110457),
+  ('uhb', 13651),
+  ('osm', 61305),
+  ('sunroc', 65901)
+on conflict (format) do nothing;
+
+grant select, insert, update on public.ticket_form_counters to authenticated;
+alter table public.ticket_form_counters enable row level security;
+-- The office reads the counters and may move them (skip a number a paper
+-- sheet already used). Nobody else sees them; the trigger below runs as the
+-- owner and needs no policy.
+drop policy if exists "form counters office" on public.ticket_form_counters;
+create policy "form counters office" on public.ticket_form_counters for all to authenticated
+  using (public.is_admin() or public.has_role(array['office']))
+  with check (public.is_admin() or public.has_role(array['office']));
+
+-- The trailing run of digits in a typed pad number: '2023-0541' is 541,
+-- '055900' is 55900. Null when there are none.
+create or replace function public.pad_number(typed text) returns bigint
+language sql immutable as $$
+  select nullif(substring(coalesce(typed, '') from '([0-9]{1,15})[^0-9]*$'), '')::bigint
+$$;
+
+-- Hands a ticket its form number. Only this trigger writes form_no: whatever
+-- a request sends for it is thrown away. A number is never given twice on a
+-- form, and a number a paper copy of that form was already uploaded with is
+-- skipped.
+create or replace function public.assign_form_no() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  fmt text;
+  n   bigint;
+begin
+  fmt := coalesce(nullif(new.ticket_format, ''), 'bone');
+  if tg_op = 'UPDATE' then
+    new.form_no := old.form_no;
+    new.form_no_format := old.form_no_format;
+  else
+    new.form_no := null;
+    new.form_no_format := null;
+  end if;
+
+  -- Still with the driver: no number yet.
+  if new.status = 'draft' then return new; end if;
+  -- A paper copy carries the number printed on its own sheet.
+  if coalesce(new.paper, false) and public.pad_number(new.ticket_number) is not null then return new; end if;
+  -- Already numbered on this form.
+  if new.form_no is not null and new.form_no_format = fmt then return new; end if;
+
+  insert into public.ticket_form_counters (format, last_no) values (fmt, 0)
+    on conflict (format) do nothing;
+  loop
+    update public.ticket_form_counters set last_no = last_no + 1
+      where format = fmt returning last_no into n;
+    exit when not exists (
+        select 1 from public.work_orders
+        where form_no_format = fmt and form_no = n
+      ) and not exists (
+        select 1 from public.work_orders
+        where coalesce(paper, false)
+          and coalesce(nullif(ticket_format, ''), 'bone') = fmt
+          and public.pad_number(ticket_number) = n
+      );
+  end loop;
+  new.form_no := n;
+  new.form_no_format := fmt;
+  return new;
+end $$;
+
+drop trigger if exists work_orders_form_no on public.work_orders;
+create trigger work_orders_form_no
+  before insert or update on public.work_orders
+  for each row execute function public.assign_form_no();

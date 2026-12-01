@@ -3,7 +3,8 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase-browser';
-import { STATUS_LABEL, STATUS_TONE, ticketLabel, type WorkOrder, type WorkOrderStatus } from '@/lib/work-orders';
+import { STATUS_LABEL, STATUS_TONE, ticketLabel, formNumber, type WorkOrder, type WorkOrderStatus } from '@/lib/work-orders';
+import { ticketFormatInfo } from '@/lib/ticket-formats';
 import WorkOrderForm from '@/components/WorkOrderForm';
 import PlaceCheckPanel from '@/components/PlaceCheckPanel';
 import TicketHistory from '@/components/TicketHistory';
@@ -176,6 +177,9 @@ export default function OfficeWorkOrderPage({ params }: { params: { id: string }
         <h1 className="text-2xl font-semibold">
           {wo.job_number ? `Job ${wo.job_number}` : 'Field ticket'}
           {wo.day_number ? ` · Day ${wo.day_number}` : ''}
+          <span className="block text-sm font-normal text-gray-600 tabular-nums">
+            {formNumber(wo) ? `${ticketFormatInfo(wo.ticket_format).label} #${formNumber(wo)} · ` : ''}{ticketLabel(wo)}
+          </span>
         </h1>
         <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${STATUS_TONE[wo.status as WorkOrderStatus]}`}>
           {STATUS_LABEL[wo.status as WorkOrderStatus]}

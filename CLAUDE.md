@@ -79,7 +79,17 @@ Check in this order and report which one it was:
     typed hours) − down time + travel + extra (`totalHours`); an hourly job
     bills at least the order's `min_hours` (`billableHours`).
   - **Ticket number**: `work_orders.ticket_no` from a sequence, shown as
-    `HT-<n>` (`ticketLabel`). `ticket_number` is the paper pad's own number.
+    `HT-<n>` (`ticketLabel`) — the app's own reference. `ticket_number` is
+    the paper pad's own number, typed on a paper copy.
+  - **Form number** (`work_orders.form_no` + `form_no_format`, shown by
+    `formNumber`): each ticket form has its own run, continuing its paper
+    pad (`ticket_form_counters`, seeded once). The `assign_form_no` trigger
+    hands it out when a ticket leaves draft, re-numbers on a change of form,
+    never repeats a number on a form, skips a number a paper copy of that
+    form was uploaded with, and discards any `form_no` a request sends. The
+    office moves a counter on Tickets > Setup (Skip / Set next). It prints
+    where the pad prints its number; `formNumberText` knows each pad's
+    style (Bone six digits, Custom Trucking `2023-` + four).
   - **PDF**: the ticket page, then the BOL photos six to a page captioned
     "Load N – Ticket #…" (or the paper photos, one a page).
   - **Ticket forms** (`lib/ticket-formats.ts`, `lib/ticket-forms/`): a

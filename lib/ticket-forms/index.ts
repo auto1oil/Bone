@@ -8,11 +8,11 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { BRAND } from '@/lib/brand';
 import { yardClock } from '@/lib/yard-time';
 import {
-  totalHours, truckHours, ticketLabel, totalLoadTons, countLoads,
+  totalHours, truckHours, ticketLabel, formNumber, totalLoadTons, countLoads,
   type WorkOrder, type WorkOrderLoad,
 } from '@/lib/work-orders';
 import type { TicketFormatKey } from '@/lib/ticket-formats';
-import { Pen, hrs, type FormData, type FormLoad, type Fonts } from './kit';
+import { Pen, hrs, DIM, type FormData, type FormLoad, type Fonts } from './kit';
 import * as custom from './custom-trucking';
 import * as arise from './arise';
 import * as whitaker from './whitaker';
@@ -91,7 +91,8 @@ export async function drawCustomerForm(
   const day = ymd ? new Date(`${ymd}T12:00:00`) : null;
 
   const base: FormData = {
-    label: ticketLabel(wo),
+    // The form's own number once the ticket has one; the app's until then.
+    label: formNumber(wo) || ticketLabel(wo),
     date: ymd ? `${ymd.slice(5, 7)}/${ymd.slice(8, 10)}/${ymd.slice(0, 4)}` : '',
     weekday: day ? day.getDay() : null,
     carrier, customer,
@@ -125,6 +126,10 @@ export async function drawCustomerForm(
   // One sheet per `ROWS` loads; always at least one.
   for (let i = 0; i === 0 || i < rows.length; i += form.ROWS) {
     const page = doc.addPage(form.PAGE ?? [612, 792]);
-    form.draw(new Pen(page, f), { ...base, loads: rows.slice(i, i + form.ROWS), continued: i > 0 });
+    const pen = new Pen(page, f);
+    form.draw(pen, { ...base, loads: rows.slice(i, i + form.ROWS), continued: i > 0 });
+    // The app's own reference, small in the foot margin, so the office can
+    // find the ticket behind a sheet that carries the customer's number.
+    if (formNumber(wo)) pen.text(`${BRAND.name} ref ${ticketLabel(wo)}`, 14, 7, 5, f.font, DIM);
   }
 }
