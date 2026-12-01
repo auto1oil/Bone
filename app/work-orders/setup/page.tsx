@@ -226,8 +226,12 @@ export default function WorkOrderSetupPage() {
         <h2 className="font-semibold mb-1">Ticket numbers</h2>
         <p className="text-xs text-gray-500 mb-3">
           Each ticket form has its own run of numbers, carried on from its paper pad. A ticket takes the next number of its
-          form when the driver finishes it. If a paper sheet with a number was used, tap <strong>Skip</strong> so the app
-          doesn&apos;t use it too. A paper copy uploaded with its sheet number typed in is skipped automatically.
+          form when the driver finishes it.
+          <br /><strong>Keeping some paper sheets?</strong> Type the number after the last sheet you&apos;re holding back
+          and tap <strong>Start here</strong>: digital tickets begin there and the paper sheets below it stay yours to use.
+          <strong> Skip</strong> passes over one number. A paper copy uploaded with its sheet number is skipped
+          automatically, and if a paper sheet comes in with a number a digital ticket already has, the digital ticket
+          keeps it and the paper copy is saved with -P on the end.
         </p>
         {counters === null ? (
           <p className="text-sm text-amber-800">Ticket numbers aren&apos;t set up yet. Run the latest SQL from supabase-setup.sql.</p>
@@ -250,12 +254,12 @@ export default function WorkOrderSetupPage() {
                         Skip {formNumberText(f.key, next)}
                       </button>
                       <input value={typed ?? ''} onChange={(e) => setNextDraft((d) => ({ ...d, [f.key]: e.target.value }))}
-                        placeholder="Set next #" inputMode="numeric" className={`${input} w-28`} />
+                        placeholder="Start at #" inputMode="numeric" aria-label={`Start ${f.label} digital tickets at`} className={`${input} w-28`} />
                       <button
                         disabled={!typed?.trim()}
-                        onClick={() => { const n = parseFormNumber(typed || ''); if (n == null) { setCounterMsg({ key: f.key, ok: false, text: 'Type the next number to use.' }); return; } setNextNumber(f.key, n, `Next ticket will be ${formNumberText(f.key, n)}.`); }}
+                        onClick={() => { const n = parseFormNumber(typed || ''); if (n == null) { setCounterMsg({ key: f.key, ok: false, text: 'Type the next number to use.' }); return; } setNextNumber(f.key, n, `Digital tickets start at ${formNumberText(f.key, n)}.${n > next ? ` ${formNumberText(f.key, next)}${n - next > 1 ? ` to ${formNumberText(f.key, n - 1)}` : ''} ${n - next > 1 ? 'are' : 'is'} left for paper.` : ''}`); }}
                         className="px-2.5 py-1 text-xs bg-brand-700 text-white rounded-md hover:bg-brand-900 disabled:opacity-40">
-                        Set
+                        Start here
                       </button>
                     </div>
                   </div>

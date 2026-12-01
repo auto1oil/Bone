@@ -71,8 +71,15 @@ const DEFAULT_KEYS = ['job_date', 'driver_name', 'trucking_company', 'unit_numbe
   'loads_count', 'loads_tons', 'total_hours', 'amount'];
 
 // Why a ticket can't be passed without someone looking. Null means it can.
-function needsEyes(w: WorkOrder, flags: string[] = []): string | null {
+// `clash` is the paper copy that came in with this ticket's number, when one did.
+function needsEyes(w: WorkOrder, flags: string[] = [], clash?: string): string | null {
   if (w.order_mismatch && !w.mismatch_cleared_at) return w.order_mismatch;
+  // Two tickets, one number. The earlier one keeps it; the paper copy is
+  // saved with -P. Either way someone should know before it's billed.
+  if (w.paper && Number(w.paper_dup || 0) > 0) {
+    return `paper sheet #${(w.ticket_number || '').trim()} was already used${w.paper_dup_of ? ` by ${w.paper_dup_of}` : ''}; this copy is saved as ${formNumber(w)}. Check the number wasn\u2019t mistyped`;
+  }
+  if (clash) return `a paper copy was uploaded with this ticket\u2019s number; it is saved as ${clash}`;
   if (!w.order_id) return 'no order — nothing to check it against';
   // A digital ticket IS the ticket — there is no paper to photograph. Only a
   // paper copy is expected to carry the photo; it is all there is to go on.
@@ -117,6 +124,12 @@ export default function AuditQueue() {
   // What the loads on each ticket need looked at (missing times, missing
   // BOL photos, typed times), keyed by ticket.
   const [loadIssues, setLoadIssues] = useState<Record<string, string[]>>({});
+  // Paper copies in the queue that share a number with another ticket, by
+  // that other ticket's label, so both sides of a clash are flagged.
+  const clashBy: Record<string, string> = Object.fromEntries(rows
+    .filter((r) => r.paper && Number(r.paper_dup || 0) > 0 && r.paper_dup_of)
+    .map((r) => [r.paper_dup_of as string, formNumber(r) || '']));
+  const eyes = (w: WorkOrder) => needsEyes(w, loadIssues[w.id], clashBy[ticketLabel(w)]);
 
   const refresh = useCallback(async () => {
     const [{ data: tickets }, { data: setting }] = await Promise.all([
@@ -331,7 +344,7 @@ export default function AuditQueue() {
     const clock = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '—');
     const hrs = (n: number | null | undefined) => (n == null ? '—' : `${Number(n).toFixed(2)} h`);
     const money = (n: number | null | undefined) => (n == null ? '—' : `$${Number(n).toFixed(2)}`);
-    const reason = needsEyes(w, loadIssues[w.id]);
+    const reason = eyes(w);
     // What the customer is billed: the order's rate and unit, not the
     // ticket's (a lessor's ticket carries what the lessor is paid).
     const billed = { ...w, rate_unit: o?.rate_unit || w.rate_unit, min_hours: o?.min_hours ?? w.min_hours };
@@ -517,8 +530,8 @@ export default function AuditQueue() {
   }
 
   const shown = COLUMNS.filter((c) => keys.includes(c.key));
-  const flagged = rows.filter((w) => needsEyes(w, loadIssues[w.id]) !== null);
-  const clean = rows.filter((w) => needsEyes(w, loadIssues[w.id]) === null);
+  const flagged = rows.filter((w) => eyes(w) !== null);
+  const clean = rows.filter((w) => eyes(w) === null);
   const cleanTotal = clean.reduce((n, w) => n + ticketAmount(w), 0);
   const selectedTotal = clean
     .filter((w) => selected.has(w.id))
@@ -624,7 +637,7 @@ export default function AuditQueue() {
                     </span>
                     <span className="text-sm font-semibold shrink-0">${ticketAmount(w).toFixed(2)}</span>
                   </div>
-                  <p className="text-xs text-red-700 font-medium mt-1">{needsEyes(w, loadIssues[w.id])} <span className="text-brand-700 font-semibold">· {expandedId === w.id ? 'close' : 'tap to open the audit'}</span></p>
+                  <p className="text-xs text-red-700 font-medium mt-1">{eyes(w)} <span className="text-brand-700 font-semibold">· {expandedId === w.id ? 'close' : 'tap to open the audit'}</span></p>
                   <div className="text-xs text-gray-600 mt-1">
                     {shown.map((c) => `${c.label} ${c.get(w) || '—'}`).join(' · ')}
                   </div>

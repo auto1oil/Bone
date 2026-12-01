@@ -377,11 +377,19 @@ out like that company's paper pad with its name at the top:
   - A ticket still with the driver has no form number yet.
   - A **paper copy** keeps the number typed from its own sheet, and the app
     skips that number so no digital ticket repeats it.
-  - **Skip a number by hand** on Tickets, Setup, under Ticket numbers: tap
-    **Skip** beside the form, or type the next number to use and tap
-    **Set**. Use it when a paper sheet was used and not uploaded. Whatever
-    is set there, a number already on a ticket of that form is never given
-    out again.
+  - **Keeping some paper sheets?** On Tickets, Setup, under Ticket numbers,
+    type the number after the last paper sheet you're holding back and tap
+    **Start here**. Digital tickets begin at that number and the sheets
+    below it are left for paper. Do this for each form you keep a pad of.
+  - **Skip** beside a form passes over one number, for a paper sheet that
+    was used and not uploaded. Whatever is set there, a number already on
+    a ticket of that form is never given out again.
+  - **A paper sheet whose number a digital ticket already has.** The
+    digital ticket keeps the number; it may already be billed. The paper
+    copy is saved as its sheet number with **-P** on the end (055905-P), so
+    the two stay apart on invoices. The driver is told when they type the
+    number, in case it's a typo, and the audit flags both tickets, each
+    naming the other. Correcting a mistyped number clears it.
   - A ticket moved to a different form takes the next number of the new
     form; its old number is not reused.
 - A day with more loads than the form holds runs onto a second sheet marked

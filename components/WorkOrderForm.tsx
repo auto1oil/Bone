@@ -1102,6 +1102,15 @@ export default function WorkOrderForm({
             <label><span className={label}>Paper ticket #</span>
               <input value={draft.ticket_number} onChange={(e) => set('ticket_number', e.target.value)} disabled={locked} className={input} />
             </label>
+            {/* The sheet's number is already on another ticket. Said here, where
+                a mistyped digit can still be fixed. */}
+            {workOrder && paper && Number(workOrder.paper_dup || 0) > 0 && (workOrder.ticket_number || '').trim() === draft.ticket_number.trim() && (
+              <p className="col-span-2 sm:col-span-4 -mt-1 text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-md px-2.5 py-1.5">
+                Number {draft.ticket_number.trim()} is already on another ticket{workOrder.paper_dup_of ? ` (${workOrder.paper_dup_of})` : ''}.
+                Check the sheet: if it&apos;s a typo, fix it and save. If the sheet really says {draft.ticket_number.trim()}, leave
+                it; this copy is saved as <strong>{formNumber(workOrder)}</strong> so the two stay apart.
+              </p>
+            )}
             <label><span className={label}>Hours</span>
               <input type="number" step="0.25" min="0" inputMode="decimal" value={draft.paper_hours} onChange={(e) => set('paper_hours', e.target.value)} disabled={locked} className={input} />
             </label>

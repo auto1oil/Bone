@@ -87,7 +87,11 @@ Check in this order and report which one it was:
     hands it out when a ticket leaves draft, re-numbers on a change of form,
     never repeats a number on a form, skips a number a paper copy of that
     form was uploaded with, and discards any `form_no` a request sends. The
-    office moves a counter on Tickets > Setup (Skip / Set next). It prints
+    office moves a counter on Tickets > Setup (Skip / Start here, to hold
+    paper sheets back). A paper copy typed with a number another ticket on
+    the form already has is never allowed to move that ticket: the trigger
+    marks the copy (`paper_dup`, `paper_dup_of`) and `formNumber` shows it
+    as `<sheet>-P`; the audit and both ticket pages flag it. It prints
     where the pad prints its number; `formNumberText` knows each pad's
     style (Bone six digits, Custom Trucking `2023-` + four).
   - **PDF**: the ticket page, then the BOL photos six to a page captioned

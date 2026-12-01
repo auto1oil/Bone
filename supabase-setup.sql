@@ -3516,29 +3516,65 @@ language sql immutable as $$
   select nullif(substring(coalesce(typed, '') from '([0-9]{1,15})[^0-9]*$'), '')::bigint
 $$;
 
--- Hands a ticket its form number. Only this trigger writes form_no: whatever
--- a request sends for it is thrown away. A number is never given twice on a
--- form, and a number a paper copy of that form was already uploaded with is
--- skipped.
+-- A paper copy uploaded with a sheet number another ticket on that form
+-- already carries (most often a digital ticket that took the number first
+-- and has been billed). The earlier ticket is left alone; the paper copy is
+-- marked, and shows as its sheet number with -P on the end. paper_dup is how
+-- many tickets already had the number; paper_dup_of names the first.
+alter table public.work_orders add column if not exists paper_dup integer not null default 0;
+alter table public.work_orders add column if not exists paper_dup_of text;
+
+-- Hands a ticket its form number, and marks a paper copy whose sheet number
+-- is already taken. Only this trigger writes form_no, form_no_format,
+-- paper_dup and paper_dup_of: whatever a request sends for them is thrown
+-- away. A number is never given twice on a form, and a number a paper copy
+-- of that form was already uploaded with is skipped.
 create or replace function public.assign_form_no() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare
-  fmt text;
-  n   bigint;
+  fmt     text;
+  n       bigint;
+  pn      bigint;
+  old_pn  bigint;
+  old_fmt text;
 begin
   fmt := coalesce(nullif(new.ticket_format, ''), 'bone');
+  if coalesce(new.paper, false) then pn := public.pad_number(new.ticket_number); end if;
+
   if tg_op = 'UPDATE' then
     new.form_no := old.form_no;
     new.form_no_format := old.form_no_format;
+    new.paper_dup := old.paper_dup;
+    new.paper_dup_of := old.paper_dup_of;
+    old_fmt := coalesce(nullif(old.ticket_format, ''), 'bone');
+    if coalesce(old.paper, false) then old_pn := public.pad_number(old.ticket_number); end if;
   else
     new.form_no := null;
     new.form_no_format := null;
+    new.paper_dup := 0;
+    new.paper_dup_of := null;
+  end if;
+
+  -- The paper sheet's number: checked when it is first typed and whenever
+  -- it, or the form, changes. An earlier ticket keeps the number as it is.
+  if pn is null then
+    new.paper_dup := 0;
+    new.paper_dup_of := null;
+  elsif tg_op = 'INSERT' or pn is distinct from old_pn or fmt is distinct from old_fmt then
+    select count(*), (array_agg('HT-' || ticket_no order by (form_no is null), ticket_no))[1]
+      into new.paper_dup, new.paper_dup_of
+    from public.work_orders
+    where ticket_no is distinct from new.ticket_no
+      and ((form_no_format = fmt and form_no = pn)
+        or (coalesce(paper, false)
+            and coalesce(nullif(ticket_format, ''), 'bone') = fmt
+            and public.pad_number(ticket_number) = pn));
   end if;
 
   -- Still with the driver: no number yet.
   if new.status = 'draft' then return new; end if;
   -- A paper copy carries the number printed on its own sheet.
-  if coalesce(new.paper, false) and public.pad_number(new.ticket_number) is not null then return new; end if;
+  if pn is not null then return new; end if;
   -- Already numbered on this form.
   if new.form_no is not null and new.form_no_format = fmt then return new; end if;
 

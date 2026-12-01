@@ -30,6 +30,19 @@ export default function OfficeWorkOrderPage({ params }: { params: { id: string }
   const [isAdmin, setIsAdmin] = useState(false);
   const [adminBusy, setAdminBusy] = useState('');
   const [adminMsg, setAdminMsg] = useState('');
+  // Paper copies that came in carrying this ticket's number.
+  const [clashes, setClashes] = useState<{ id: string; label: string; number: string }[]>([]);
+  const woId = wo?.id; const woLabel = wo ? ticketLabel(wo) : '';
+  useEffect(() => {
+    if (!woId) return;
+    (async () => {
+      const supabase = createClient();
+      const { data } = await supabase.from('work_orders')
+        .select('id, ticket_no, ticket_number, paper, paper_dup, ticket_format')
+        .eq('paper_dup_of', woLabel).gt('paper_dup', 0).limit(10);
+      setClashes(((data as WorkOrder[]) || []).map((r) => ({ id: r.id, label: ticketLabel(r), number: formNumber(r) || '' })));
+    })();
+  }, [woId, woLabel]);
 
   useEffect(() => {
     (async () => {
@@ -195,6 +208,23 @@ export default function OfficeWorkOrderPage({ params }: { params: { id: string }
             </span>
           ))}
         </div>
+      )}
+
+      {/* One number, two tickets: said on both of them. */}
+      {wo.paper && Number(wo.paper_dup || 0) > 0 && (
+        <p className="text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-md px-3 py-2 mb-3">
+          This paper copy&apos;s sheet number, {(wo.ticket_number || '').trim()}, was already on another ticket
+          {wo.paper_dup_of ? ` (${wo.paper_dup_of})` : ''}. That ticket keeps the number; this copy is saved as{' '}
+          <strong>{formNumber(wo)}</strong>. If the number was mistyped, correct it below and save.
+        </p>
+      )}
+      {clashes.length > 0 && (
+        <p className="text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-md px-3 py-2 mb-3">
+          A paper copy was uploaded with this ticket&apos;s number. This ticket keeps it; the paper copy is saved as{' '}
+          {clashes.map((c, i) => (
+            <span key={c.id}>{i > 0 ? ', ' : ''}<Link href={`/work-orders/${c.id}`} className="underline font-semibold">{c.number}</Link> ({c.label})</span>
+          ))}.
+        </p>
       )}
 
       <TicketHistory workOrderId={wo.id} stamp={`${wo.status}|${wo.updated_at ?? ''}|${wo.invoice_no ?? ''}`} />

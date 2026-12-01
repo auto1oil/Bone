@@ -113,6 +113,10 @@ export type WorkOrder = {
   // the ticket leaves the driver. Written only by the database.
   form_no?: number | null;
   form_no_format?: string | null;
+  // A paper copy whose sheet number another ticket on the form already
+  // had: how many had it, and the first one's label (HT-n). Database only.
+  paper_dup?: number | null;
+  paper_dup_of?: string | null;
   // Bone's own invoice number (INV-<n>) once one has been sent.
   invoice_no: number | null;
   // Paper copy: photos of a paper ticket plus typed totals, no stamps.
@@ -185,12 +189,19 @@ export function ticketLabel(wo: { ticket_no?: number | null; id?: string | null 
 // The number printed on the ticket's form, where the paper pad prints its
 // own: a paper copy's typed sheet number, else the form's next number once
 // the ticket has one. Null while it's still a draft.
+//
+// A paper copy uploaded with a number another ticket already carries keeps
+// its sheet number with -P on the end (055905-P): the earlier ticket, often
+// already billed, is never renumbered, and the two stay apart on an invoice.
 export function formNumber(wo: {
-  paper?: boolean | null; ticket_number?: string | null;
+  paper?: boolean | null; ticket_number?: string | null; paper_dup?: number | null;
   ticket_format?: string | null; form_no?: number | null; form_no_format?: string | null;
 }): string | null {
   const typed = (wo.ticket_number || '').trim();
-  if (wo.paper && typed) return typed;
+  if (wo.paper && typed) {
+    const dup = Number(wo.paper_dup || 0);
+    return dup <= 0 ? typed : `${typed}-P${dup > 1 ? dup : ''}`;
+  }
   const fmt = ticketFormat(wo.ticket_format);
   if (wo.form_no != null && wo.form_no_format === fmt) return formNumberText(fmt, wo.form_no);
   return null;
