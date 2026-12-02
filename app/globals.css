@@ -68,9 +68,91 @@ html:is([data-theme="dark"],[data-theme="medium"]) .hover\:text-gray-900:hover,
 html:is([data-theme="dark"],[data-theme="medium"]) .hover\:text-gray-800:hover,
 html:is([data-theme="dark"],[data-theme="medium"]) .hover\:text-gray-700:hover{ color: var(--c-900) !important; }
 
-/* Brand tints that would be too bright on dark. */
-html:is([data-theme="dark"],[data-theme="medium"]) .bg-brand-50  { background-color: var(--c-brand50) !important; }
-html:is([data-theme="dark"],[data-theme="medium"]) .text-brand-900{ color: var(--c-brand900) !important; }
+
+/* ------------------------------------------------------------------ *
+ * Dark and medium: the tinted panels, pills and links.
+ *
+ * The pale tints (a green "done" box, an amber notice, a red error) stay
+ * pale on their own while the text inside them turns light with the rest
+ * of the theme: light on light, and the number in the box can't be read.
+ * So each tint becomes a dark wash of its own colour, its text and border
+ * the light shade of that colour. Solid buttons (bg-*-600 and up, white
+ * text) are left as they are.
+ * ------------------------------------------------------------------ */
+html:is([data-theme="dark"],[data-theme="medium"]) .bg-emerald-50 { background-color: rgba(16,185,129,.14) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .bg-emerald-100, html:is([data-theme="dark"],[data-theme="medium"]) .hover\:bg-emerald-50:hover { background-color: rgba(16,185,129,.24) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .bg-emerald-200, html:is([data-theme="dark"],[data-theme="medium"]) .hover\:bg-emerald-100:hover, html:is([data-theme="dark"],[data-theme="medium"]) .hover\:bg-emerald-200:hover { background-color: rgba(16,185,129,.34) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .border-emerald-200, html:is([data-theme="dark"],[data-theme="medium"]) .border-emerald-300, html:is([data-theme="dark"],[data-theme="medium"]) .border-emerald-400 { border-color: rgba(16,185,129,.5) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .text-emerald-500, html:is([data-theme="dark"],[data-theme="medium"]) .text-emerald-600, html:is([data-theme="dark"],[data-theme="medium"]) .text-emerald-700, html:is([data-theme="dark"],[data-theme="medium"]) .text-emerald-800, html:is([data-theme="dark"],[data-theme="medium"]) .text-emerald-900 { color: #6ee7b7 !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .bg-green-50 { background-color: rgba(34,197,94,.14) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .bg-green-100, html:is([data-theme="dark"],[data-theme="medium"]) .hover\:bg-green-50:hover { background-color: rgba(34,197,94,.24) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .bg-green-200, html:is([data-theme="dark"],[data-theme="medium"]) .hover\:bg-green-100:hover, html:is([data-theme="dark"],[data-theme="medium"]) .hover\:bg-green-200:hover { background-color: rgba(34,197,94,.34) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .border-green-200, html:is([data-theme="dark"],[data-theme="medium"]) .border-green-300, html:is([data-theme="dark"],[data-theme="medium"]) .border-green-400 { border-color: rgba(34,197,94,.5) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .text-green-500, html:is([data-theme="dark"],[data-theme="medium"]) .text-green-600, html:is([data-theme="dark"],[data-theme="medium"]) .text-green-700, html:is([data-theme="dark"],[data-theme="medium"]) .text-green-800, html:is([data-theme="dark"],[data-theme="medium"]) .text-green-900 { color: #86efac !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .bg-amber-50 { background-color: rgba(245,158,11,.14) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .bg-amber-100, html:is([data-theme="dark"],[data-theme="medium"]) .hover\:bg-amber-50:hover { background-color: rgba(245,158,11,.24) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .bg-amber-200, html:is([data-theme="dark"],[data-theme="medium"]) .hover\:bg-amber-100:hover, html:is([data-theme="dark"],[data-theme="medium"]) .hover\:bg-amber-200:hover { background-color: rgba(245,158,11,.34) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .border-amber-200, html:is([data-theme="dark"],[data-theme="medium"]) .border-amber-300, html:is([data-theme="dark"],[data-theme="medium"]) .border-amber-400 { border-color: rgba(245,158,11,.5) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .text-amber-500, html:is([data-theme="dark"],[data-theme="medium"]) .text-amber-600, html:is([data-theme="dark"],[data-theme="medium"]) .text-amber-700, html:is([data-theme="dark"],[data-theme="medium"]) .text-amber-800, html:is([data-theme="dark"],[data-theme="medium"]) .text-amber-900 { color: #fcd34d !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .bg-yellow-50 { background-color: rgba(234,179,8,.14) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .bg-yellow-100, html:is([data-theme="dark"],[data-theme="medium"]) .hover\:bg-yellow-50:hover { background-color: rgba(234,179,8,.24) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .bg-yellow-200, html:is([data-theme="dark"],[data-theme="medium"]) .hover\:bg-yellow-100:hover, html:is([data-theme="dark"],[data-theme="medium"]) .hover\:bg-yellow-200:hover { background-color: rgba(234,179,8,.34) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .border-yellow-200, html:is([data-theme="dark"],[data-theme="medium"]) .border-yellow-300, html:is([data-theme="dark"],[data-theme="medium"]) .border-yellow-400 { border-color: rgba(234,179,8,.5) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .bg-orange-50 { background-color: rgba(249,115,22,.14) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .bg-orange-100, html:is([data-theme="dark"],[data-theme="medium"]) .hover\:bg-orange-50:hover { background-color: rgba(249,115,22,.24) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .bg-orange-200, html:is([data-theme="dark"],[data-theme="medium"]) .hover\:bg-orange-100:hover, html:is([data-theme="dark"],[data-theme="medium"]) .hover\:bg-orange-200:hover { background-color: rgba(249,115,22,.34) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .border-orange-200, html:is([data-theme="dark"],[data-theme="medium"]) .border-orange-300, html:is([data-theme="dark"],[data-theme="medium"]) .border-orange-400 { border-color: rgba(249,115,22,.5) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .text-orange-500, html:is([data-theme="dark"],[data-theme="medium"]) .text-orange-600, html:is([data-theme="dark"],[data-theme="medium"]) .text-orange-700, html:is([data-theme="dark"],[data-theme="medium"]) .text-orange-800, html:is([data-theme="dark"],[data-theme="medium"]) .text-orange-900 { color: #fdba74 !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .bg-red-50 { background-color: rgba(239,68,68,.14) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .bg-red-100, html:is([data-theme="dark"],[data-theme="medium"]) .hover\:bg-red-50:hover { background-color: rgba(239,68,68,.24) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .bg-red-200, html:is([data-theme="dark"],[data-theme="medium"]) .hover\:bg-red-100:hover, html:is([data-theme="dark"],[data-theme="medium"]) .hover\:bg-red-200:hover { background-color: rgba(239,68,68,.34) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .border-red-200, html:is([data-theme="dark"],[data-theme="medium"]) .border-red-300, html:is([data-theme="dark"],[data-theme="medium"]) .border-red-400 { border-color: rgba(239,68,68,.5) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .text-red-500, html:is([data-theme="dark"],[data-theme="medium"]) .text-red-600, html:is([data-theme="dark"],[data-theme="medium"]) .text-red-700, html:is([data-theme="dark"],[data-theme="medium"]) .text-red-800, html:is([data-theme="dark"],[data-theme="medium"]) .text-red-900 { color: #fca5a5 !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .bg-blue-50 { background-color: rgba(59,130,246,.14) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .bg-blue-100, html:is([data-theme="dark"],[data-theme="medium"]) .hover\:bg-blue-50:hover { background-color: rgba(59,130,246,.24) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .bg-blue-200, html:is([data-theme="dark"],[data-theme="medium"]) .hover\:bg-blue-100:hover, html:is([data-theme="dark"],[data-theme="medium"]) .hover\:bg-blue-200:hover { background-color: rgba(59,130,246,.34) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .border-blue-200, html:is([data-theme="dark"],[data-theme="medium"]) .border-blue-300, html:is([data-theme="dark"],[data-theme="medium"]) .border-blue-400 { border-color: rgba(59,130,246,.5) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .text-blue-500, html:is([data-theme="dark"],[data-theme="medium"]) .text-blue-600, html:is([data-theme="dark"],[data-theme="medium"]) .text-blue-700, html:is([data-theme="dark"],[data-theme="medium"]) .text-blue-800, html:is([data-theme="dark"],[data-theme="medium"]) .text-blue-900 { color: #93c5fd !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .bg-sky-50 { background-color: rgba(14,165,233,.14) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .bg-sky-100, html:is([data-theme="dark"],[data-theme="medium"]) .hover\:bg-sky-50:hover { background-color: rgba(14,165,233,.24) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .bg-sky-200, html:is([data-theme="dark"],[data-theme="medium"]) .hover\:bg-sky-100:hover, html:is([data-theme="dark"],[data-theme="medium"]) .hover\:bg-sky-200:hover { background-color: rgba(14,165,233,.34) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .border-sky-200, html:is([data-theme="dark"],[data-theme="medium"]) .border-sky-300, html:is([data-theme="dark"],[data-theme="medium"]) .border-sky-400 { border-color: rgba(14,165,233,.5) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .text-sky-500, html:is([data-theme="dark"],[data-theme="medium"]) .text-sky-600, html:is([data-theme="dark"],[data-theme="medium"]) .text-sky-700, html:is([data-theme="dark"],[data-theme="medium"]) .text-sky-800, html:is([data-theme="dark"],[data-theme="medium"]) .text-sky-900 { color: #7dd3fc !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .bg-indigo-50 { background-color: rgba(99,102,241,.14) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .bg-indigo-100, html:is([data-theme="dark"],[data-theme="medium"]) .hover\:bg-indigo-50:hover { background-color: rgba(99,102,241,.24) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .bg-indigo-200, html:is([data-theme="dark"],[data-theme="medium"]) .hover\:bg-indigo-100:hover, html:is([data-theme="dark"],[data-theme="medium"]) .hover\:bg-indigo-200:hover { background-color: rgba(99,102,241,.34) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .border-indigo-200, html:is([data-theme="dark"],[data-theme="medium"]) .border-indigo-300, html:is([data-theme="dark"],[data-theme="medium"]) .border-indigo-400 { border-color: rgba(99,102,241,.5) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .text-indigo-500, html:is([data-theme="dark"],[data-theme="medium"]) .text-indigo-600, html:is([data-theme="dark"],[data-theme="medium"]) .text-indigo-700, html:is([data-theme="dark"],[data-theme="medium"]) .text-indigo-800, html:is([data-theme="dark"],[data-theme="medium"]) .text-indigo-900 { color: #a5b4fc !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .bg-purple-50 { background-color: rgba(168,85,247,.14) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .bg-purple-100, html:is([data-theme="dark"],[data-theme="medium"]) .hover\:bg-purple-50:hover { background-color: rgba(168,85,247,.24) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .bg-purple-200, html:is([data-theme="dark"],[data-theme="medium"]) .hover\:bg-purple-100:hover, html:is([data-theme="dark"],[data-theme="medium"]) .hover\:bg-purple-200:hover { background-color: rgba(168,85,247,.34) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .border-purple-200, html:is([data-theme="dark"],[data-theme="medium"]) .border-purple-300, html:is([data-theme="dark"],[data-theme="medium"]) .border-purple-400 { border-color: rgba(168,85,247,.5) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .text-purple-500, html:is([data-theme="dark"],[data-theme="medium"]) .text-purple-600, html:is([data-theme="dark"],[data-theme="medium"]) .text-purple-700, html:is([data-theme="dark"],[data-theme="medium"]) .text-purple-800, html:is([data-theme="dark"],[data-theme="medium"]) .text-purple-900 { color: #d8b4fe !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .bg-teal-50 { background-color: rgba(20,184,166,.14) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .bg-teal-100, html:is([data-theme="dark"],[data-theme="medium"]) .hover\:bg-teal-50:hover { background-color: rgba(20,184,166,.24) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .bg-teal-200, html:is([data-theme="dark"],[data-theme="medium"]) .hover\:bg-teal-100:hover, html:is([data-theme="dark"],[data-theme="medium"]) .hover\:bg-teal-200:hover { background-color: rgba(20,184,166,.34) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .border-teal-200, html:is([data-theme="dark"],[data-theme="medium"]) .border-teal-300, html:is([data-theme="dark"],[data-theme="medium"]) .border-teal-400 { border-color: rgba(20,184,166,.5) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .text-teal-500, html:is([data-theme="dark"],[data-theme="medium"]) .text-teal-600, html:is([data-theme="dark"],[data-theme="medium"]) .text-teal-700, html:is([data-theme="dark"],[data-theme="medium"]) .text-teal-800, html:is([data-theme="dark"],[data-theme="medium"]) .text-teal-900 { color: #5eead4 !important; }
+
+/* Bone's own colours are a near-black and a deep red: right on white, lost
+   on a dark surface. Links and outlines lift to a light blue-grey, primary
+   buttons to a slate that still carries white text, the red to a soft red.
+   The logo is black artwork on clear, so it is turned white. */
+html[data-theme="dark"]   { --c-link: #9cc2ff; --c-btn: #4a5a72; --c-btn-hover: #5b6c86; --c-accent: #f19a97; }
+html[data-theme="medium"] { --c-link: #b3d0ff; --c-btn: #63748e; --c-btn-hover: #7485a0; --c-accent: #f7b0ad; }
+html:is([data-theme="dark"],[data-theme="medium"]) .text-brand-600, html:is([data-theme="dark"],[data-theme="medium"]) .text-brand-700, html:is([data-theme="dark"],[data-theme="medium"]) .text-brand-800,
+html:is([data-theme="dark"],[data-theme="medium"]) .hover\:text-brand-700:hover { color: var(--c-link) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .text-brand-900 { color: var(--c-900) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .text-brand-400 { color: var(--c-500) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .bg-brand-600, html:is([data-theme="dark"],[data-theme="medium"]) .bg-brand-700 { background-color: var(--c-btn) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .hover\:bg-brand-700:hover, html:is([data-theme="dark"],[data-theme="medium"]) .hover\:bg-brand-900:hover { background-color: var(--c-btn-hover) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .bg-brand-50, html:is([data-theme="dark"],[data-theme="medium"]) .hover\:bg-brand-50:hover { background-color: var(--c-100) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .border-brand-700, html:is([data-theme="dark"],[data-theme="medium"]) .border-brand-900 { border-color: var(--c-500) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .border-brand-200, html:is([data-theme="dark"],[data-theme="medium"]) .border-brand-300, html:is([data-theme="dark"],[data-theme="medium"]) .border-brand-400, html:is([data-theme="dark"],[data-theme="medium"]) .border-brand-500,
+html:is([data-theme="dark"],[data-theme="medium"]) .hover\:border-brand-300:hover { border-color: var(--c-400) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .text-accent-400 { color: var(--c-accent) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) .hover\:bg-accent-50:hover { background-color: rgba(239,68,68,.18) !important; }
+html:is([data-theme="dark"],[data-theme="medium"]) img[src*="/brand/bone-logo"] { filter: invert(1); }
 
 /* Form controls inherit the surface so inputs aren't blinding white. */
 html:is([data-theme="dark"],[data-theme="medium"]) input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
