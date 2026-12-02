@@ -1006,102 +1006,20 @@ export default function WorkOrderForm({
             <div className="text-[11px] text-gray-500">{BRAND.legalName} · {BRAND.addressLines.join(', ')} · {BRAND.phone}</div>
           </div>
           <div className="text-right">
-            <div className="text-[10px] uppercase tracking-wide text-gray-500">Haul ticket{paper ? ' · paper copy' : ''}</div>
+            <div className="text-[10px] uppercase tracking-wide text-gray-500 whitespace-nowrap">Haul ticket{paper ? ' · paper copy' : ''}</div>
             {/* The form's own number once the ticket is in; the app's reference
                 small beneath it. */}
-            <div className="text-xl font-bold text-accent-400 tabular-nums">{workOrder ? (formNumber(workOrder) || ticketLabel(workOrder)) : 'New'}</div>
+            <div className="text-xl font-bold text-accent-400 tabular-nums whitespace-nowrap">{workOrder ? (formNumber(workOrder) || ticketLabel(workOrder)) : 'New'}</div>
             {workOrder && formNumber(workOrder) && <div className="text-[10px] text-gray-500 tabular-nums">{ticketLabel(workOrder)}</div>}
           </div>
         </div>
 
         <div className="flex items-center justify-between gap-2 mt-3">
-          <span className="flex items-center gap-2">
-            <span className="text-xs font-semibold px-2 py-0.5 rounded-full border border-brand-700 text-brand-700">{weekday}</span>
-            {reportLabel && <span className="text-sm font-semibold text-accent-400">Start {reportLabel}</span>}
-          </span>
-          <input type="date" value={draft.job_date} onChange={(e) => set('job_date', e.target.value)} disabled={locked} className={`${input} w-auto font-semibold`} />
+          <span className="text-xs font-semibold px-2 py-0.5 rounded-full border border-brand-700 text-brand-700">{weekday}</span>
+          <input type="date" value={draft.job_date} onChange={(e) => set('job_date', e.target.value)} disabled={locked} className={`${input} w-auto min-w-0 font-semibold`} />
         </div>
-
-        <div className="mt-3 text-sm">
-          {isHauler ? (
-            <p className="text-xs text-gray-600 mb-2">
-              {draft.order_id
-                ? 'This ticket is against the job Bone sent you. The job came with it; your loads, times and photos are what you fill in.'
-                : 'Start from the load Bone sent you and the job fills itself in, or fill the job in below.'}
-            </p>
-          ) : (
-            <label className="block mb-2">
-              <span className={label}>Job (order)</span>
-              <select value={draft.order_id} onChange={(e) => pickJob(e.target.value)} disabled={jobLocked || busy === 'job'}
-                className={`${input} font-medium ${draft.order_id ? '' : 'border-amber-400 bg-amber-50 text-amber-900'}`}>
-                <option value="">{jobChoices.length ? 'Pick the job you’re hauling on…' : 'No jobs open today — ask the office'}</option>
-                {jobChoices.map((o) => <option key={o.id} value={o.id}>{orderLabel(o)}</option>)}
-              </select>
-              {!draft.order_id && !jobLocked && (
-                <span className="block mt-1 text-[11px] text-amber-800">
-                  {jobChoices.length
-                    ? 'You can start and stamp loads now and pick the job later. It has to be picked before you finish.'
-                    : 'Keep working: stamp your loads and take your BOL photos. When the office adds the job it shows up here.'}
-                </span>
-              )}
-              {jobLocked && !locked && isCrew && (
-                <span className="block mt-1 text-[11px] text-gray-500">Wrong job? The office moves it.</span>
-              )}
-            </label>
-          )}
-          <label className="block mb-2">
-            <span className={label}>Ticket form</span>
-            <select value={ticketForm} onChange={(e) => pickForm(e.target.value)} disabled={locked} className={input}>
-              {TICKET_FORMATS.map((f) => <option key={f.key} value={f.key}>{f.label}</option>)}
-            </select>
-            <span className="block mt-1 text-[11px] text-gray-500">
-              {ticketForm === 'bone'
-                ? 'The Bone ticket. If the customer wants this on their own form, pick it here.'
-                : `This ticket prints on the ${ticketFormatInfo(ticketForm).title} form.`}
-            </span>
-          </label>
-          {headRow('Customer', customerName || draft.customer_number)}
-          {headRow('Job', draft.job_name)}
-          {headRow('Job #', [draft.job_number, draft.phase_code ? `Phase ${draft.phase_code}` : null].filter(Boolean).join(' · '))}
-          {headRow('Pit', draft.supplier ? <><span>{draft.supplier}</span> <MapLink address={draft.supplier} /></> : null)}
-          {headRow('Job address', draft.job_address ? <><span>{draft.job_address}</span> <MapLink address={draft.job_address} /></> : null)}
-          <div className="grid grid-cols-[6.5rem_1fr] gap-2 py-0.5 items-center">
-            <span className="text-gray-500">Material</span>
-            <input value={draft.material} onChange={(e) => set('material', e.target.value)} disabled={locked} placeholder="What's being hauled" className={input} />
-          </div>
-          {isHauler && !draft.order_id && !locked && (
-            <div className="grid grid-cols-2 gap-2 mt-2">
-              <label><span className={label}>Job #</span><input value={draft.job_number} onChange={(e) => set('job_number', e.target.value)} className={input} /></label>
-              <label><span className={label}>Job name</span><input value={draft.job_name} onChange={(e) => set('job_name', e.target.value)} className={input} /></label>
-            </div>
-          )}
-        </div>
-
-        <div className="mt-3 pt-3 border-t border-gray-200 text-sm">
-          <div className="flex items-center gap-2 mb-2">
-            <span className="text-gray-500">Driver</span>
-            {draft.driver_name && !locked ? (
-              <span className="font-semibold">{draft.driver_name}</span>
-            ) : (
-              <input value={draft.driver_name} onChange={(e) => set('driver_name', e.target.value)} disabled={locked} placeholder="Your name" className={`${input} max-w-xs`} />
-            )}
-          </div>
-          <div className="grid grid-cols-3 gap-2">
-            <label><span className={label}>Truck #</span>
-              <input value={draft.unit_number} onChange={(e) => set('unit_number', e.target.value)} disabled={locked} className={input} />
-            </label>
-            <label><span className={label}>Plate #</span>
-              <input value={draft.plate_number} onChange={(e) => set('plate_number', e.target.value)} disabled={locked} className={input} />
-            </label>
-            <label><span className={label}>Type of truck</span>
-              <select value={draft.truck_type} onChange={(e) => set('truck_type', e.target.value)} disabled={locked} className={input}>
-                <option value="">—</option>
-                {TRUCK_TYPES.map((t) => <option key={t.name} value={t.name}>{t.name}</option>)}
-                <option value="Other">Other</option>
-              </select>
-            </label>
-          </div>
-        </div>
+        {/* The time the office sent the job out for. */}
+        {reportLabel && <p className="mt-2 text-sm font-semibold text-accent-400">Office asked for a {reportLabel} start</p>}
 
         {/* The day's times, each in its own spot. Day start is the time clock,
             for the office. Job start is when the driver got on site, and is
@@ -1164,6 +1082,88 @@ export default function WorkOrderForm({
           )}
         </div>
         <p className="text-[10px] text-gray-500 mt-1.5">All times are kept to the nearest 15 minutes.</p>
+
+        <div className="mt-3 text-sm">
+          {isHauler ? (
+            <p className="text-xs text-gray-600 mb-2">
+              {draft.order_id
+                ? 'This ticket is against the job Bone sent you. The job came with it; your loads, times and photos are what you fill in.'
+                : 'Start from the load Bone sent you and the job fills itself in, or fill the job in below.'}
+            </p>
+          ) : (
+            <label className="block mb-2">
+              <span className={label}>Job (order)</span>
+              <select value={draft.order_id} onChange={(e) => pickJob(e.target.value)} disabled={jobLocked || busy === 'job'}
+                className={`${input} font-medium ${draft.order_id ? '' : 'border-amber-400 bg-amber-50 text-amber-900'}`}>
+                <option value="">{jobChoices.length ? 'Pick the job you’re hauling on…' : 'No jobs open today — ask the office'}</option>
+                {jobChoices.map((o) => <option key={o.id} value={o.id}>{orderLabel(o)}</option>)}
+              </select>
+              {!draft.order_id && !jobLocked && (
+                <span className="block mt-1 text-[11px] text-amber-800">
+                  {jobChoices.length
+                    ? 'You can start and stamp loads now and pick the job later. It has to be picked before you finish.'
+                    : 'Keep working: stamp your loads and take your BOL photos. When the office adds the job it shows up here.'}
+                </span>
+              )}
+              {jobLocked && !locked && isCrew && (
+                <span className="block mt-1 text-[11px] text-gray-500">Wrong job? The office moves it.</span>
+              )}
+            </label>
+          )}
+          <label className="block mb-2">
+            <span className={label}>Ticket form</span>
+            <select value={ticketForm} onChange={(e) => pickForm(e.target.value)} disabled={locked} className={input}>
+              {TICKET_FORMATS.map((f) => <option key={f.key} value={f.key}>{f.label}</option>)}
+            </select>
+            <span className="block mt-1 text-[11px] text-gray-500">
+              {ticketForm === 'bone'
+                ? 'The Bone ticket. If the customer wants this on their own form, pick it here.'
+                : `This ticket prints on the ${ticketFormatInfo(ticketForm).title} form.`}
+            </span>
+          </label>
+          {headRow('Customer', customerName || draft.customer_number)}
+          {headRow('Job', draft.job_name)}
+          {headRow('Job #', [draft.job_number, draft.phase_code ? `Phase ${draft.phase_code}` : null].filter(Boolean).join(' · '))}
+          {headRow('Pit', draft.supplier ? <MapLink address={draft.supplier} /> : null)}
+          {headRow('Job address', draft.job_address ? <MapLink address={draft.job_address} /> : null)}
+          <div className="grid grid-cols-[6.5rem_1fr] gap-2 py-0.5 items-center">
+            <span className="text-gray-500">Material</span>
+            <input value={draft.material} onChange={(e) => set('material', e.target.value)} disabled={locked} placeholder="What's being hauled" className={input} />
+          </div>
+          {isHauler && !draft.order_id && !locked && (
+            <div className="grid grid-cols-2 gap-2 mt-2">
+              <label><span className={label}>Job #</span><input value={draft.job_number} onChange={(e) => set('job_number', e.target.value)} className={input} /></label>
+              <label><span className={label}>Job name</span><input value={draft.job_name} onChange={(e) => set('job_name', e.target.value)} className={input} /></label>
+            </div>
+          )}
+        </div>
+
+        <div className="mt-3 pt-3 border-t border-gray-200 text-sm">
+          <div className="flex items-center gap-2 mb-2">
+            <span className="text-gray-500">Driver</span>
+            {draft.driver_name && !locked ? (
+              <span className="font-semibold">{draft.driver_name}</span>
+            ) : (
+              <input value={draft.driver_name} onChange={(e) => set('driver_name', e.target.value)} disabled={locked} placeholder="Your name" className={`${input} max-w-xs`} />
+            )}
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            <label><span className={label}>Truck #</span>
+              <input value={draft.unit_number} onChange={(e) => set('unit_number', e.target.value)} disabled={locked} className={input} />
+            </label>
+            <label><span className={label}>Plate #</span>
+              <input value={draft.plate_number} onChange={(e) => set('plate_number', e.target.value)} disabled={locked} className={input} />
+            </label>
+            <label><span className={label}>Type of truck</span>
+              <select value={draft.truck_type} onChange={(e) => set('truck_type', e.target.value)} disabled={locked} className={input}>
+                <option value="">—</option>
+                {TRUCK_TYPES.map((t) => <option key={t.name} value={t.name}>{t.name}</option>)}
+                <option value="Other">Other</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
       </div>
 
       {!id ? (
