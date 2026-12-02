@@ -1259,7 +1259,7 @@ export default function WorkOrderForm({
           {preview.min_hours > 0 && preview.rate_unit === 'hour' && hours < preview.min_hours && (
             <div className="flex justify-between"><span className="text-gray-500">Job minimum</span><span className="tabular-nums">{preview.min_hours.toFixed(1)} h billed</span></div>
           )}
-          {!paper && loadTotals.lastOut && <div className="flex justify-between"><span className="text-gray-500">Last load unloaded</span><span className="tabular-nums">{clock(loadTotals.lastOut)}</span></div>}
+          {!paper && loadTotals.lastOut && <div className="flex justify-between"><span className="text-gray-500">Last load unloaded</span><span className="tabular-nums">{clock(loadTotals.lastUnload ?? loadTotals.lastOut)}</span></div>}
           {isHauler && (preview.rate > 0) && (
             <div className="flex justify-between pt-2 border-t border-gray-100"><span className="text-gray-500">Pays</span><span className="font-semibold tabular-nums">{billableQuantity(preview, previewLoads).toFixed(2)} {unit} = ${amount.toFixed(2)}</span></div>
           )}

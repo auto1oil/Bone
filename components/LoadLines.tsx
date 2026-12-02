@@ -23,7 +23,7 @@ import { sv, sn, type BolScan } from '@/lib/fleet-scan';
 // The paper form is a 7-column grid, which is unusable on a phone, so each
 // load is a card instead. Same information, one thumb.
 
-export type LoadTotals = { loads: number; tons: number; firstIn: string | null; lastOut: string | null };
+export type LoadTotals = { loads: number; tons: number; firstIn: string | null; lastOut: string | null; lastUnload?: string | null };
 
 type Props = {
   workOrderId: string;
