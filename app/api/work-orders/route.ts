@@ -13,6 +13,7 @@ import { loadOrder, jobPickProblem, jobFacts, noJobFacts, finishProblem } from '
 import { withOrderMismatch } from '@/lib/order-match';
 import { createAdminClient } from '@/lib/supabase-admin';
 import { checkFactoringLink } from '@/lib/factoring';
+import { roundTicketTimes } from '@/lib/quarter';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -72,7 +73,7 @@ export async function POST(req: Request) {
   let body: Record<string, unknown> = {};
   try { body = await req.json(); } catch { /* empty ticket is fine — it's a draft */ }
 
-  const row = pickEditable(body);
+  const row = roundTicketTimes(pickEditable(body));
   const submit = body.submit === true;
 
   // A ticket filed by anyone at a hauling company — the dispatcher or one of

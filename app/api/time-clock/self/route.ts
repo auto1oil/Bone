@@ -15,6 +15,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase-server';
 import { createAdminClient } from '@/lib/supabase-admin';
 import { fmtDistance } from '@/lib/distance';
+import { roundToQuarter } from '@/lib/quarter';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -109,8 +110,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: false, error: "You're already clocked in." }, { status: 400 });
     }
 
+    // In and out are kept to the quarter hour: 6:53 is 7:00.
     const { error } = await db.from('time_clock').insert({
       employee_id: user.id,
+      clock_in_at: roundToQuarter(new Date().toISOString()),
       clock_in_lat: lat,
       clock_in_lng: lng,
       clock_in_site_id: matchedSite?.id ?? null,
@@ -137,8 +140,11 @@ export async function POST(req: Request) {
       `Your clock-in from ${fmtWhen(openInIso)} was never clocked out — clocking out now would log about ${hrs} hours by mistake. An admin needs to set the correct end time for that shift on the Time Clock board first. That day isn't counted until it's fixed.` }, { status: 409 });
   }
 
+  // Never before the clock-in it closes: a shift of a few minutes rounds to
+  // nothing, not to a negative.
+  const outIso = roundToQuarter(new Date().toISOString());
   const { error } = await db.from('time_clock').update({
-    clock_out_at: new Date().toISOString(),
+    clock_out_at: outIso < openInIso ? openInIso : outIso,
     clock_out_lat: lat,
     clock_out_lng: lng,
     clock_out_site_id: matchedSite?.id ?? null,

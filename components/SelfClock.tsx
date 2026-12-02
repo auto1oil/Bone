@@ -9,7 +9,11 @@ import { createClient } from '@/lib/supabase-browser';
 
 type Open = { id: string; clock_in_at: string; clock_in_site_id: string | null };
 
-export default function SelfClock() {
+const clockTime = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+
+// variant "box" is the same clock drawn as one of the time boxes at the top
+// of a driver's ticket: the day's start, apart from the job's.
+export default function SelfClock({ variant = 'card' }: { variant?: 'card' | 'box' }) {
   const supabase = createClient();
   const [open, setOpen] = useState<Open | null>(null);
   const [siteName, setSiteName] = useState<string | null>(null);
@@ -17,6 +21,8 @@ export default function SelfClock() {
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const [now, setNow] = useState(() => Date.now());
+  // The first clock-in of today, which stays on show after clocking out.
+  const [dayStart, setDayStart] = useState<string | null>(null);
 
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30_000); return () => clearInterval(t); }, []);
 
@@ -29,6 +35,12 @@ export default function SelfClock() {
       .order('clock_in_at', { ascending: false }).limit(1).maybeSingle();
     const o = (data as Open) || null;
     setOpen(o);
+    const midnight = new Date(); midnight.setHours(0, 0, 0, 0);
+    const { data: first } = await supabase.from('time_clock')
+      .select('clock_in_at').eq('employee_id', user.id)
+      .gte('clock_in_at', new Date(midnight.getTime() - 8 * 60 * 1000).toISOString())
+      .order('clock_in_at', { ascending: true }).limit(1).maybeSingle();
+    setDayStart((first as { clock_in_at: string } | null)?.clock_in_at ?? o?.clock_in_at ?? null);
     if (o?.clock_in_site_id) {
       const { data: s } = await supabase.from('work_sites').select('name').eq('id', o.clock_in_site_id).maybeSingle();
       setSiteName((s as { name: string } | null)?.name ?? null);
@@ -67,10 +79,38 @@ export default function SelfClock() {
   }
 
   const elapsed = open ? (() => {
-    const m = Math.floor((now - new Date(open.clock_in_at).getTime()) / 60_000);
+    // A clock-in rounds to the quarter hour, so it can sit a few minutes ahead.
+    const m = Math.max(0, Math.floor((now - new Date(open.clock_in_at).getTime()) / 60_000));
     const h = Math.floor(m / 60);
     return h > 0 ? `${h}h ${m % 60}m` : `${m}m`;
   })() : '';
+
+  if (variant === 'box') {
+    return (
+      <div className={`rounded-lg border px-3 py-2 ${dayStart ? 'border-emerald-200 bg-emerald-50' : 'border-dashed border-gray-300'}`}>
+        <div className="text-[10px] uppercase tracking-wide text-gray-500">Day start</div>
+        {dayStart ? (
+          <div className="text-lg font-bold tabular-nums">{clockTime(dayStart)}</div>
+        ) : (
+          <button type="button" onClick={toggle} disabled={busy}
+            className="mt-1 w-full py-2 text-sm rounded-md font-semibold text-white bg-green-600 hover:bg-green-700 disabled:opacity-50">
+            {busy ? '…' : 'Clock in'}
+          </button>
+        )}
+        <div className="text-[10px] text-gray-500">
+          {open ? `clocked in · on the clock ${elapsed}` : dayStart ? 'clocked out' : 'for the office · not on the ticket'}
+        </div>
+        {dayStart && (
+          <button type="button" onClick={toggle} disabled={busy}
+            className={`mt-1 text-xs underline decoration-dotted underline-offset-2 disabled:opacity-50 ${open ? 'text-red-600' : 'text-brand-700'}`}>
+            {busy ? '…' : open ? 'Clock out' : 'Clock in again'}
+          </button>
+        )}
+        {msg && <p className="text-[11px] text-emerald-700 mt-1">{msg}</p>}
+        {err && <p className="text-[11px] text-red-600 mt-1">{err}</p>}
+      </div>
+    );
+  }
 
   return (
     <div className="bg-white border border-gray-200 rounded-lg p-4 mb-4">
@@ -78,7 +118,7 @@ export default function SelfClock() {
         <div>
           <h2 className="font-semibold text-sm">Time clock</h2>
           {open ? (
-            <p className="text-xs text-gray-600">On the clock {elapsed}{siteName ? ` · ${siteName}` : ''}</p>
+            <p className="text-xs text-gray-600">Clocked in {clockTime(open.clock_in_at)} · on the clock {elapsed}{siteName ? ` · ${siteName}` : ''}</p>
           ) : (
             <p className="text-xs text-gray-500">You&apos;re clocked out.</p>
           )}
@@ -92,7 +132,7 @@ export default function SelfClock() {
       {err && <p className="text-xs text-red-600 mt-2">{err}</p>}
       <p className="text-[11px] text-gray-400 mt-2">
         Your location is saved with each clock in and out for the office. Drivers can clock in from anywhere; shop staff
-        need to be at a work site.
+        need to be at a work site. Times are kept to the nearest 15 minutes.
       </p>
     </div>
   );

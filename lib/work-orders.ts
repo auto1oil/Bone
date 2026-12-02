@@ -13,6 +13,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { createInvoice, fetchInvoicePdf, attachFileToInvoice } from '@/lib/quickbooks';
 import { ensureTicketPdf } from '@/lib/ticket-pdf';
 import { ticketFormat, formNumberText } from '@/lib/ticket-formats';
+import { roundToQuarter } from '@/lib/quarter';
 
 export const WORK_ORDER_STATUSES = [
   'draft',
@@ -245,9 +246,10 @@ export type WorkOrderLoad = {
   updated_at: string;
 };
 
-// The truck's day off the stamps: the first Load in and the last Unload out.
-// These are the ticket's start and stop on a driver's ticket — the driver
-// never types a time, they tap at the pit and at the site.
+// The truck's day off the stamps: the first Load in and the last Unload out,
+// each to the nearest quarter hour. These are the ticket's start and stop on
+// a driver's ticket — the driver never types a time, they tap at the pit and
+// at the site. (The stamps themselves stay to the minute.)
 export function stampSpan(loads: Pick<WorkOrderLoad, 'load_in_at' | 'unload_out_at'>[]): { firstIn: string | null; lastOut: string | null } {
   let firstIn: string | null = null;
   let lastOut: string | null = null;
@@ -255,7 +257,7 @@ export function stampSpan(loads: Pick<WorkOrderLoad, 'load_in_at' | 'unload_out_
     if (l.load_in_at && (!firstIn || l.load_in_at < firstIn)) firstIn = l.load_in_at;
     if (l.unload_out_at && (!lastOut || l.unload_out_at > lastOut)) lastOut = l.unload_out_at;
   }
-  return { firstIn, lastOut };
+  return { firstIn: roundToQuarter(firstIn), lastOut: roundToQuarter(lastOut) };
 }
 
 // The four stamps in the order they happen on a run.

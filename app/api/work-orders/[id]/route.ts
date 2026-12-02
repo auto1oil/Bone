@@ -15,6 +15,7 @@ import { loadOrder, jobPickProblem, jobFacts, noJobFacts, finishProblem, JOB_FAC
 import { logTicketEvent, describeChanges } from '@/lib/ticket-events';
 import { STATUS_LABEL, type WorkOrderStatus } from '@/lib/work-orders';
 import type { TicketInvoice } from '@/lib/invoices';
+import { roundTicketTimes } from '@/lib/quarter';
 import { withOrderMismatch } from '@/lib/order-match';
 import { requestBillOfSale, checkFactoringLink, sendTicketProgress } from '@/lib/factoring';
 import { runPlaceCheck } from '@/lib/place-check';
@@ -45,7 +46,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   let body: Record<string, unknown> = {};
   try { body = await req.json(); } catch { /* ignore */ }
 
-  const patch = pickEditable(body);
+  // The ticket's times are kept to the quarter hour, whoever sends them.
+  const patch = roundTicketTimes(pickEditable(body));
   if (body.submit === true) {
     patch.status = 'submitted';
     patch.submitted_at = new Date().toISOString();

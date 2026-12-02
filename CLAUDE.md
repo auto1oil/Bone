@@ -62,6 +62,15 @@ Check in this order and report which one it was:
     request, and the pick is checked (`jobPickProblem`: open, date in range).
   - **One open ticket a day**: a Bone crew POST that finds their draft for
     that date returns it instead of making another.
+  - **Quarter hours** (`lib/quarter.ts`): ticket times are kept to the
+    nearest 15 minutes — `arrived_at`, `start_at`, `stop_at`,
+    `driver_start_at`, `driver_end_at` (both work-order routes round what
+    they're sent; `stampSpan` rounds the first Load in / last Unload out it
+    derives) — and so are self clock-ins and clock-outs. The four stamps on
+    each load stay to the minute: they are the GPS record.
+  - **The time boxes** at the top of the driver view: Day start (the time
+    clock, `SelfClock variant="box"`, Bone's own crew only, never on a
+    ticket), Job start (Arrived at job), First load in, Last unload out.
   - **Arrived at job** (`work_orders.arrived_at` + lat/lng/accuracy): one
     tap in the driver view, saved at once with the fix after; typed when
     forgotten (no fix). It prints as START on the Bone ticket and as

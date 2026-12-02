@@ -461,11 +461,21 @@ right) and allow them when the phone asks.
    picked. When the office adds the job it shows up the next time you come
    back to the app, and nothing you've tapped is lost. The job has to be
    picked before you can finish.
-   **Arrived at job.** When you get to the job, tap the big **Arrived at
-   job** button near the top of the ticket. That time prints as the start on
-   the ticket. It is separate from clocking in: your clock in is for the
-   office and never shows on a ticket. Forgot to tap? Use **Type the time**.
-   Hours still bill from your first Load in to your last Unload out.
+   **Your times, each in its own box** at the top of the ticket:
+   - **Day start**: tap **Clock in** when your day starts. This is the time
+     clock. It's for the office and never prints on a ticket. Clock out
+     from the same box at the end of the day.
+   - **Job start**: tap **Arrived at job** when you get on site. This is the
+     start that prints on the ticket. Forgot to tap? Use **Type the time
+     instead**.
+   - **First load in** and **Last unload out** fill themselves from your
+     load taps. Your hours run between these two.
+
+   **Times are kept to the nearest 15 minutes**: 6:07 is saved as 6:00, 6:08
+   as 6:15. That covers Day start, Job start, clocking out, and the First
+   load in and Last unload out that set your hours. The four taps on each
+   load keep their exact minute, since they're the record of where the
+   truck was.
 3. **Stamp each load with one tap**: Load in when you arrive at the pit, Load
    out when you leave loaded, Unload in when you arrive at the job, Unload
    out when you leave empty. The time saves the instant you tap; your GPS
@@ -540,8 +550,10 @@ signed PDF is stored against the order. **Delivery Log** is your history.
 ### Hours
 
 The **Hours** tab has the time clock at the top: Clock in and Clock out.
-It is also at the top of **My Tickets**. As a driver you can clock in from
-anywhere; your location is saved with it for the office.
+It is also at the top of **My Tickets**, and in the **Day start** box at the
+top of your haul ticket. As a driver you can clock in from anywhere; your
+location is saved with it for the office. Clock in and out are kept to the
+nearest 15 minutes.
 Below it, Log hours lets you record a day's hours with a note, and the list
 shows your week. You can't edit or delete an entry once saved; use **Forgot
 to clock in or out?** to send the admin the right times with a reason, and

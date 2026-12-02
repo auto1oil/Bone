@@ -19,6 +19,8 @@ import {
 } from '@/lib/work-orders';
 import { runsOn } from '@/lib/ticket-rules';
 import { TICKET_FORMATS, ticketFormat, ticketFormatInfo } from '@/lib/ticket-formats';
+import { roundToQuarter } from '@/lib/quarter';
+import SelfClock from '@/components/SelfClock';
 
 // Today on the phone's own calendar — not UTC's, which is already tomorrow
 // by late afternoon in Utah.
@@ -264,6 +266,8 @@ export default function WorkOrderForm({
   const [arrivalTime, setArrivalTime] = useState('');
   const [viewPref, setViewPref] = useState<'driver' | 'full'>('full');
   const isCrew =!!me && (CREW_ROLES.includes(me.role) || !!me.hauler_id);
+  // Bone's own crew are on Bone's time clock; a lessor's driver is not.
+  const showDayStart = !!me && CREW_ROLES.includes(me.role) && !me.hauler_id;
   const driverView = !!me && (isCrew ? true : viewPref === 'driver');
   // The factoring app's bill of sale for a Factor Payment ticket. The hauler
   // signs it over there; completing the ticket requires the signature.
@@ -634,7 +638,7 @@ export default function WorkOrderForm({
   // they arrived; the fix follows when the phone has one.
   async function stampArrived() {
     if (!id || locked || busy) return;
-    const at = new Date().toISOString();
+    const at = roundToQuarter(new Date().toISOString());
     setError(''); setBusy('arrive'); setArrived(at); setArrivedGps(false);
     const ok = await saveArrival({ arrived_at: at, arrived_lat: null, arrived_lng: null, arrived_accuracy: null });
     setBusy('');
@@ -646,7 +650,7 @@ export default function WorkOrderForm({
   async function typeArrived() {
     if (!id || locked || !/^\d{2}:\d{2}$/.test(arrivalTime)) return;
     const day = draft.job_date || localToday();
-    const at = new Date(`${day}T${arrivalTime}:00`).toISOString();
+    const at = roundToQuarter(new Date(`${day}T${arrivalTime}:00`).toISOString());
     setError(''); setBusy('arrive');
     const ok = await saveArrival({ arrived_at: at, arrived_lat: null, arrived_lng: null, arrived_accuracy: null });
     setBusy('');
@@ -1099,66 +1103,68 @@ export default function WorkOrderForm({
           </div>
         </div>
 
-        {!paper && (
-          <div className="grid grid-cols-2 gap-2 mt-3">
-            <div className={`rounded-lg border px-3 py-2 ${preview.start_at ? 'border-emerald-200 bg-emerald-50' : 'border-dashed border-gray-300'}`}>
-              <div className="text-[10px] uppercase tracking-wide text-gray-500">Start</div>
-              <div className="text-lg font-bold tabular-nums">{preview.start_at ? clock(preview.start_at) : <span className="text-sm font-normal text-gray-500">first Load in</span>}</div>
-              <div className="text-[10px] text-gray-500">set by the first Load in</div>
-            </div>
-            <div className={`rounded-lg border px-3 py-2 ${preview.stop_at ? 'border-emerald-200 bg-emerald-50' : 'border-dashed border-gray-300'}`}>
-              <div className="text-[10px] uppercase tracking-wide text-gray-500">End</div>
-              <div className="text-lg font-bold tabular-nums">{preview.stop_at ? clock(preview.stop_at) : <span className="text-sm font-normal text-gray-500">last Unload out</span>}</div>
-              <div className="text-[10px] text-gray-500">set by the last Unload out</div>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Arrived at job: the ticket's own start, apart from the time clock. */}
-      {id && (arrived || !locked) && (
-        <div className="bg-white border border-gray-200 rounded-lg p-4">
-          {arrived ? (
-            <div className="flex items-center justify-between gap-3 flex-wrap">
-              <div>
-                <div className="text-[10px] uppercase tracking-wide text-gray-500">Arrived at job</div>
-                <div className="text-xl font-bold tabular-nums">{clock(arrived)}</div>
-                <div className="text-[11px] text-gray-500">{arrivedGps ? 'Location saved.' : 'No location with this time.'} Prints as the start on the ticket.</div>
-              </div>
-              {!locked && (
-                <div className="flex gap-3 text-sm">
-                  <button type="button" onClick={() => { setTypingArrival(true); setArrivalTime(''); }} className="text-brand-700 underline decoration-dotted underline-offset-2">Change</button>
-                  <button type="button" onClick={clearArrived} disabled={!!busy} className="text-red-600 underline decoration-dotted underline-offset-2 disabled:opacity-50">Clear</button>
-                </div>
-              )}
-            </div>
-          ) : (
-            <>
+        {/* The day's times, each in its own spot. Day start is the time clock,
+            for the office. Job start is when the driver got on site, and is
+            the start that prints on the ticket. The two below it come off
+            the load stamps and are what the hours run between. */}
+        <div className="grid grid-cols-2 gap-2 mt-3">
+          {showDayStart && <SelfClock variant="box" />}
+          <div className={`rounded-lg border px-3 py-2 ${arrived ? 'border-emerald-200 bg-emerald-50' : 'border-dashed border-gray-300'} ${showDayStart ? '' : 'col-span-2'}`}>
+            <div className="text-[10px] uppercase tracking-wide text-gray-500">Job start</div>
+            {arrived ? (
+              <div className="text-lg font-bold tabular-nums">{clock(arrived)}</div>
+            ) : !id ? (
+              <div className="text-sm text-gray-500 py-1">once the ticket is started</div>
+            ) : locked ? (
+              <div className="text-sm text-gray-500 py-1">not tapped</div>
+            ) : (
               <button type="button" onClick={stampArrived} disabled={!!busy}
-                className="w-full py-3 text-base bg-brand-700 text-white rounded-lg font-semibold hover:bg-brand-900 disabled:opacity-50">
+                className="mt-1 w-full py-2 text-sm rounded-md font-semibold text-white bg-brand-700 hover:bg-brand-900 disabled:opacity-50">
                 {busy === 'arrive' ? 'Saving…' : 'Arrived at job'}
               </button>
-              <p className="text-[11px] text-gray-500 mt-2 text-center">
-                Tap when you get to the job. This is the time that goes on the ticket. Clocking in is separate and stays with the office.
-                {' '}
-                <button type="button" onClick={() => { setTypingArrival(true); setArrivalTime(''); }} className="text-brand-700 underline decoration-dotted underline-offset-2">
-                  Forgot to tap? Type the time
-                </button>
-              </p>
-            </>
-          )}
-          {typingArrival && !locked && (
-            <div className="mt-3 flex items-end gap-2 flex-wrap">
-              <label className="text-xs text-gray-600">Time you arrived
-                <input type="time" value={arrivalTime} onChange={(e) => setArrivalTime(e.target.value)} className={`${input} block mt-1 w-36`} />
+            )}
+            <div className="text-[10px] text-gray-500">
+              {arrived ? (arrivedGps ? 'on site · location saved' : 'on site · no location') : 'on site · prints on the ticket'}
+            </div>
+            {id && !locked && (arrived ? (
+              <div className="mt-1 flex gap-3 text-xs">
+                <button type="button" onClick={() => { setTypingArrival(true); setArrivalTime(''); }} className="text-brand-700 underline decoration-dotted underline-offset-2">Change</button>
+                <button type="button" onClick={clearArrived} disabled={!!busy} className="text-red-600 underline decoration-dotted underline-offset-2 disabled:opacity-50">Clear</button>
+              </div>
+            ) : (
+              <button type="button" onClick={() => { setTypingArrival(true); setArrivalTime(''); }} className="mt-1 text-xs text-brand-700 underline decoration-dotted underline-offset-2">
+                Type the time instead
+              </button>
+            ))}
+          </div>
+          {typingArrival && id && !locked && (
+            <div className="col-span-2 flex items-end gap-2 flex-wrap rounded-lg border border-gray-200 px-3 py-2">
+              <label className="text-xs text-gray-600">Time you got on site
+                <input type="time" step={900} value={arrivalTime} onChange={(e) => setArrivalTime(e.target.value)} className={`${input} block mt-1 w-36`} />
               </label>
               <button type="button" onClick={typeArrived} disabled={!!busy || !arrivalTime}
                 className="px-3 py-1.5 text-sm bg-brand-700 text-white rounded-md hover:bg-brand-900 disabled:opacity-50">Save time</button>
               <button type="button" onClick={() => setTypingArrival(false)} className="px-3 py-1.5 text-sm border border-gray-300 rounded-md hover:bg-gray-50">Cancel</button>
+              <span className="basis-full text-[10px] text-gray-500">Saved to the nearest 15 minutes.</span>
             </div>
           )}
+          {!paper && (
+            <>
+              <div className={`rounded-lg border px-3 py-2 ${preview.start_at ? 'border-emerald-200 bg-emerald-50' : 'border-dashed border-gray-300'}`}>
+                <div className="text-[10px] uppercase tracking-wide text-gray-500">First load in</div>
+                <div className="text-lg font-bold tabular-nums">{preview.start_at ? clock(preview.start_at) : <span className="text-sm font-normal text-gray-500">not yet</span>}</div>
+                <div className="text-[10px] text-gray-500">hours start here</div>
+              </div>
+              <div className={`rounded-lg border px-3 py-2 ${preview.stop_at ? 'border-emerald-200 bg-emerald-50' : 'border-dashed border-gray-300'}`}>
+                <div className="text-[10px] uppercase tracking-wide text-gray-500">Last unload out</div>
+                <div className="text-lg font-bold tabular-nums">{preview.stop_at ? clock(preview.stop_at) : <span className="text-sm font-normal text-gray-500">not yet</span>}</div>
+                <div className="text-[10px] text-gray-500">hours end here</div>
+              </div>
+            </>
+          )}
         </div>
-      )}
+        <p className="text-[10px] text-gray-500 mt-1.5">All times are kept to the nearest 15 minutes.</p>
+      </div>
 
       {!id ? (
         <div className="bg-white border-2 border-dashed border-brand-700 rounded-xl p-4 text-center">
