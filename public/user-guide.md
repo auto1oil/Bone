@@ -82,7 +82,9 @@ for** decide what the login sees:
 | One of Bone's own drivers | Driver / crew | Bone | Tickets, Deliveries, Customers, Hours, Fleet, Tasks, Reminders |
 
 A driver left on Bone by mistake sees Bone's customers, fleet and hours, so
-check **Drives for** on anyone who works for a hauler. The Users list shows a
+check **Drives for** on anyone who works for a hauler. A hauling company's
+login or driver can't open the customer list at all; they see only the
+customer's name on their own tickets. The Users list shows a
 teal tag with the company on every login that belongs to one.
 
 **Signing out** is at the top right of every screen, and also under Settings

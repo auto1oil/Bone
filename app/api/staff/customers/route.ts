@@ -30,8 +30,11 @@ export async function GET() {
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ ok: false, error: 'not signed in' }, { status: 401 });
-  const { data: me } = await supabase.from('profiles').select('role').eq('id', user.id).single();
-  if (!me || !['office', 'driver', 'mechanic', 'contractor', 'admin', 'master_admin'].includes(me.role)) {
+  const { data: me } = await supabase.from('profiles').select('role, hauler_id').eq('id', user.id).single();
+  // Bone's own staff. A hauling company's driver carries the driver role
+  // too, and this is read with the service role, so they are turned away
+  // here by name: the customer list is not theirs.
+  if (!me || me.hauler_id || !['office', 'driver', 'mechanic', 'contractor', 'admin', 'master_admin'].includes(me.role)) {
     return NextResponse.json({ ok: false, error: 'staff only' }, { status: 403 });
   }
   // Reps/admins may see account balances; drivers may not (except the inactive

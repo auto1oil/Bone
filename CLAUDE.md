@@ -261,7 +261,12 @@ Each rule is enforced server-side (route check and/or RLS), never only in UI:
   `/api/haulers/drivers`. Public sign-up must stay OFF in Supabase Auth.
 - **Money**: customer rates and hauler pay rates are office + admin; haulers
   never read `job_orders` — nor do their drivers (role `driver` with a
-  `hauler_id`); the read policy requires `my_hauler_id() is null`. The one window is `/api/haulers/loads/[id]/order`,
+  `hauler_id`); the read policy requires `my_hauler_id() is null`. The same
+  goes for the customer directory (`businesses_staff_read`, and
+  `/api/staff/customers`, which reads with the service role): Bone's own
+  staff only. A hauler-side login gets the customer's name on its own ticket
+  from the ticket routes (`lib/ticket-customer.ts`) and nothing else, and
+  `/driver/*` turns a hauling company's driver back to `/tickets`. The one window is `/api/haulers/loads/[id]/order`,
   which hands a hauler its own load's job details with `rate` and
   `fuel_surcharge` left out (keep that column list closed). There is no
   employee pay data in this app.

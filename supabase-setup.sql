@@ -688,10 +688,14 @@ create policy businesses_admin_all on public.businesses
 
 -- Staff read the customer directory: the crew picks the customer on a field
 -- ticket, and office/contractors/funders review and invoice against it.
+-- Bone's own staff only: a hauling company's driver carries the driver role
+-- too, and the customer list is not theirs to read (my_hauler_id() is null
+-- keeps them out, as it does for job_orders). The customer's name on their
+-- own ticket reaches them through the ticket routes instead.
 create policy businesses_staff_read on public.businesses
   for select to authenticated
-  using (exists (select 1 from public.profiles p where p.id = auth.uid()
-                   and p.role in ('office','driver','mechanic','contractor','funder')));
+  using (public.my_hauler_id() is null
+         and public.has_role(array['office','driver','mechanic','contractor','funder']));
 
 create policy businesses_member_read on public.businesses
   for select to authenticated

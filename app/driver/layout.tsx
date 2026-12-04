@@ -12,11 +12,15 @@ export default async function DriverLayout({ children }: { children: React.React
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('role, email')
+    .select('role, email, hauler_id')
     .eq('id', user.id)
     .single();
 
   if (!profile) redirect('/login');
+
+  // This area is Bone's own crew: deliveries, the customer list, hours. A
+  // hauling company's driver has haul tickets and nothing else.
+  if (profile.hauler_id) redirect('/tickets');
 
   // Admins and master admins shouldn't be in driver area — bounce to admin
   if (profile.role === 'admin' || profile.role === 'master_admin') {
