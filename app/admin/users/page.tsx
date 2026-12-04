@@ -68,6 +68,18 @@ export default function UsersPage() {
   // Used by the role editor below to attach a hauler login to its company.
   const [haulers, setHaulers] = useState<{ id: string; name: string }[]>([]);
 
+  // login id → the hauling company they have driven for. A driver in here
+  // with no company on their login is one that lost it: they are being
+  // treated as Bone's own, with Bone's fleet, customers and hours.
+  const [droveFor, setDroveFor] = useState<Record<string, string>>({});
+  const [moving, setMoving] = useState('');
+  async function moveToCompany(userId: string, haulerId: string) {
+    setMoving(userId);
+    await supabase.from('profiles').update({ hauler_id: haulerId }).eq('id', userId);
+    setMoving('');
+    load();
+  }
+
   // When each login last signed in, from the app's own log.
   const [lastSeen, setLastSeen] = useState<Record<string, string>>({});
   async function load() {
@@ -84,6 +96,16 @@ export default function UsersPage() {
     const { data: hs } = await supabase
       .from('haulers').select('id, name').eq('active', true).order('name');
     setHaulers((hs as { id: string; name: string }[]) || []);
+    // Who has actually driven for a hauling company: the driver a company
+    // put on one of its loads, or the one a hauler's ticket is assigned to.
+    const [{ data: lds }, { data: tks }] = await Promise.all([
+      supabase.from('hauler_loads').select('driver_id, hauler_id').not('driver_id', 'is', null),
+      supabase.from('work_orders').select('assigned_to, hauler_id').not('hauler_id', 'is', null).not('assigned_to', 'is', null),
+    ]);
+    const drove: Record<string, string> = {};
+    for (const r of (tks as { assigned_to: string; hauler_id: string }[]) || []) drove[r.assigned_to] = r.hauler_id;
+    for (const r of (lds as { driver_id: string; hauler_id: string }[]) || []) drove[r.driver_id] = r.hauler_id;
+    setDroveFor(drove);
     setPendingCounties({});
     setLoading(false);
   }
@@ -295,6 +317,34 @@ export default function UsersPage() {
           A user's <strong>QuickBooks Class</strong> stamps the invoices raised
           against their work.
         </p>
+        {(() => {
+          const lost = users.filter((u) => u.role === 'driver' && !u.hauler_id && droveFor[u.id]);
+          if (lost.length === 0) return null;
+          return (
+            <div className="mt-3 rounded-lg border border-red-300 bg-red-50 p-3">
+              <p className="text-sm font-semibold text-red-800">
+                {lost.length === 1 ? 'This driver works' : 'These drivers work'} for a hauling company but {lost.length === 1 ? 'is' : 'are'} set as one of {BRAND.name}&apos;s own
+              </p>
+              <p className="text-xs text-red-800 mt-0.5">
+                While that stands they can open {BRAND.name}&apos;s Fleet, Customers, Deliveries and Hours. Move each one to their company to shut that off.
+              </p>
+              <div className="mt-2 space-y-1.5">
+                {lost.map((u) => {
+                  const company = haulers.find((h) => h.id === droveFor[u.id])?.name || 'their company';
+                  return (
+                    <div key={u.id} className="flex items-center justify-between gap-2 flex-wrap text-sm">
+                      <span className="font-medium text-gray-900">{u.full_name || u.email} <span className="font-normal text-gray-600">· has driven for {company}</span></span>
+                      <button onClick={() => moveToCompany(u.id, droveFor[u.id])} disabled={moving === u.id}
+                        className="px-3 py-1 text-xs bg-red-700 text-white rounded-md hover:bg-red-800 disabled:opacity-50 font-medium">
+                        {moving === u.id ? 'Moving…' : `Move to ${company}`}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })()}
         <div className="mt-3">
           <AddUserPanel onAdded={load} />
         </div>

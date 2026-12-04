@@ -14,6 +14,9 @@ type Role =
   | 'driver' | 'office' | 'contractor' | 'funder' | 'hauler'
   | 'admin' | 'mechanic' | 'labor';
 
+// "One of ours" in the Drives-for box; never sent as a company.
+const OWN = 'bone-own';
+
 const ROLES: { value: Role; label: string; hint: string }[] = [
   { value: 'driver', label: 'Driver / crew', hint: 'Fills out haul tickets' },
   { value: 'office', label: 'Office', hint: 'Orders, audit, invoicing' },
@@ -58,8 +61,14 @@ export default function AddUserPanel({
   async function create() {
     const email = form.email.trim();
     if (!email) { setError('Enter their email — it is how they sign in.'); return; }
-    if (form.role === 'hauler' && !form.hauler_id) {
+    if (form.role === 'hauler' && (!form.hauler_id || form.hauler_id === OWN)) {
       setError('Pick the hauling company — a hauler login with no company sees nothing.');
+      return;
+    }
+    // A driver is never added without saying whose: one of ours sees Bone's
+    // fleet, customers and hours; a hauling company's sees only tickets.
+    if (form.role === 'driver' && !form.hauler_id) {
+      setError('Pick who they drive for: Bone, or the hauling company.');
       return;
     }
     setBusy(true); setError(''); setCreated(null); setCopied(false);
@@ -67,7 +76,7 @@ export default function AddUserPanel({
       const res = await fetch('/api/admin/users', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, email, invite }),
+        body: JSON.stringify({ ...form, hauler_id: form.hauler_id === OWN ? '' : form.hauler_id, email, invite }),
       });
       const json = await res.json();
       if (!res.ok || !json.ok) { setError(json.error || 'Could not create the user.'); return; }
@@ -125,14 +134,17 @@ export default function AddUserPanel({
                   onChange={(e) => setForm({ ...form, hauler_id: e.target.value })}
                   className={input}
                 >
-                  <option value="">{form.role === 'hauler' ? '— Pick a company —' : 'Bone (our own driver)'}</option>
+                  <option value="">{form.role === 'hauler' ? '— Pick a company —' : '— Pick who they drive for —'}</option>
+                  {form.role === 'driver' && <option value={OWN}>Bone (our own driver)</option>}
                   {haulers.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
                 </select>
                 {form.role === 'driver' && (
                   <span className="block mt-1 text-gray-500">
-                    {form.hauler_id
-                      ? 'A hauling company\u2019s driver: sees only My Tickets and New Ticket.'
-                      : 'One of our own drivers: tickets, deliveries, customers, hours and fleet. Pick a company if they drive for a hauler.'}
+                    {!form.hauler_id
+                      ? 'Our own drivers see Bone\u2019s deliveries, customers, hours and fleet. A hauling company\u2019s driver sees only their tickets.'
+                      : form.hauler_id === OWN
+                        ? 'One of our own drivers: tickets, deliveries, customers, hours and fleet.'
+                        : 'A hauling company\u2019s driver: sees only My Tickets and New Ticket.'}
                   </span>
                 )}
                 {form.role === 'hauler' && haulers.length === 0 && (

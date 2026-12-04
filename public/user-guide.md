@@ -81,6 +81,11 @@ for** decide what the login sees:
 | A hauling company's driver | Driver / crew | their company | My Tickets and New Ticket only |
 | One of Bone's own drivers | Driver / crew | Bone | Tickets, Deliveries, Customers, Hours, Fleet, Tasks, Reminders |
 
+Adding a driver won't go through until **Drives for** is picked, so nobody
+is put on Bone by default. If a driver who has hauled for a hauling company
+is set as one of Bone's own, the Users screen shows them in a red box at the
+top with a **Move to** button that fixes it in one tap.
+
 A driver left on Bone by mistake sees Bone's customers, fleet and hours, so
 check **Drives for** on anyone who works for a hauler. A hauling company's
 login or driver can't open the customer list at all; they see only the

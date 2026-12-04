@@ -21,6 +21,7 @@ import { runsOn } from '@/lib/ticket-rules';
 import { TICKET_FORMATS, ticketFormat, ticketFormatInfo } from '@/lib/ticket-formats';
 import { roundToQuarter } from '@/lib/quarter';
 import SelfClock from '@/components/SelfClock';
+import { signOutHere } from '@/lib/sign-out';
 
 // Today on the phone's own calendar — not UTC's, which is already tomorrow
 // by late afternoon in Utah.
@@ -33,6 +34,7 @@ function localToday(): string {
 // Which layout office and admin see; crews always get the driver view.
 const VIEW_PREF_KEY = 'bone-ticket-view';
 const CREW_ROLES = ['driver', 'mechanic', 'labor', 'hauler'];
+const OFFICE_ROLES = ['office', 'admin', 'master_admin'];
 
 // The field ticket itself — one form used three ways: a crew member filling one
 // out, the same crew member fixing a draft, and the office editing a submitted
@@ -265,10 +267,18 @@ export default function WorkOrderForm({
   const [typingArrival, setTypingArrival] = useState(false);
   const [arrivalTime, setArrivalTime] = useState('');
   const [viewPref, setViewPref] = useState<'driver' | 'full'>('full');
-  const isCrew =!!me && (CREW_ROLES.includes(me.role) || !!me.hauler_id);
+  // Who is looking, as the server says (/api/me). The office's form, with
+  // the job and the rate open to edit, is shown only to a login the server
+  // has named as office or admin. Anyone else, and anyone the server hasn't
+  // answered for, is crew: the driver view, the job's fields closed. It used
+  // to be the other way round, and a phone that couldn't load its own
+  // account showed a hauler's driver the office form.
+  const [meChecked, setMeChecked] = useState(false);
+  const officeViewer = !!me && OFFICE_ROLES.includes(me.role) && !me.hauler_id;
+  const isCrew = !officeViewer;
   // Bone's own crew are on Bone's time clock; a lessor's driver is not.
   const showDayStart = !!me && CREW_ROLES.includes(me.role) && !me.hauler_id;
-  const driverView = !!me && (isCrew ? true : viewPref === 'driver');
+  const driverView = !officeViewer || viewPref === 'driver';
   // The factoring app's bill of sale for a Factor Payment ticket. The hauler
   // signs it over there; completing the ticket requires the signature.
   const [bos, setBos] = useState<{ url: string; accepted: boolean; accepted_by: string | null; accepted_at: string | null } | null>(null);
@@ -311,6 +321,24 @@ export default function WorkOrderForm({
       return next;
     });
   }
+
+  // First, and on its own: who is signed in, from the server. Nothing below
+  // may delay or stand in for this.
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      try {
+        const res = await fetch('/api/me', { cache: 'no-store' });
+        const json = await res.json();
+        if (live && json.ok) {
+          setIsHauler(json.me.role === 'hauler' || !!json.me.hauler_id);
+          setMe({ id: json.me.id, role: json.me.role, full_name: json.me.full_name, hauler_id: json.me.hauler_id });
+        }
+      } catch { /* no answer: the form says so rather than guessing */ }
+      if (live) setMeChecked(true);
+    })();
+    return () => { live = false; };
+  }, []);
 
   useEffect(() => {
     (async () => {
@@ -991,6 +1019,20 @@ export default function WorkOrderForm({
   const jobChoices = orders.filter((o) => o.id === draft.order_id || runsOn(o, draft.job_date));
   // The job is the driver's to pick until the ticket is in; then the office moves it.
   const jobLocked = locked || (isCrew && !(status === 'draft' || status === 'rejected'));
+
+  // Nothing is drawn until the server has said who this is, and nothing at
+  // all if it couldn't: a ticket is never shown on a guess.
+  if (!meChecked) return <p className="text-sm text-gray-500">Loading your ticket…</p>;
+  if (!me) return (
+    <div className="bg-white border border-red-200 rounded-lg p-4 text-sm">
+      <p className="font-semibold text-red-800">Couldn&apos;t load your account</p>
+      <p className="text-gray-700 mt-1">The ticket can&apos;t be opened until it does. Check your signal and try again. If it keeps happening, sign out and back in.</p>
+      <div className="mt-3 flex gap-2 flex-wrap">
+        <button type="button" onClick={() => window.location.reload()} className="px-4 py-2 text-sm bg-brand-700 text-white rounded-md font-medium">Try again</button>
+        <button type="button" onClick={() => signOutHere(supabase)} className="px-4 py-2 text-sm border border-red-300 text-red-700 rounded-md">Sign out</button>
+      </div>
+    </div>
+  );
 
   if (driverView) return (
     <div className="space-y-4">

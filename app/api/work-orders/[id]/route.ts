@@ -10,7 +10,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase-server';
 import { createAdminClient } from '@/lib/supabase-admin';
-import { pickEditable, ORDER_LOCKED_FIELDS, stampSpan } from '@/lib/work-orders';
+import { pickEditable, ORDER_LOCKED_FIELDS, TICKET_LINK_FIELDS, stampSpan } from '@/lib/work-orders';
 import { loadOrder, jobPickProblem, jobFacts, noJobFacts, finishProblem, JOB_FACT_FIELDS } from '@/lib/ticket-rules';
 import { logTicketEvent, describeChanges } from '@/lib/ticket-events';
 import { STATUS_LABEL, type WorkOrderStatus } from '@/lib/work-orders';
@@ -86,7 +86,19 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
       error: 'This ticket is invoiced. An admin voids the invoice first; then it can be edited and invoiced again.',
     }, { status: 400 });
   }
-  if (actor?.hauler_id && before && (before.order_id || before.hauler_load_id)) {
+  // ---- What crew may never change -------------------------------------
+  // A hauling company's login or driver, and Bone's own crew, fill in the
+  // day: times, loads, photos, signatures. The job, the customer, the rate
+  // and what ties the ticket to its load are not theirs, whatever a screen
+  // let them type. The form is not the boundary; this is.
+  const office = !!actor && ['office', 'admin', 'master_admin'].includes(actor.role) && !actor.hauler_id;
+  if (!office) {
+    for (const k of TICKET_LINK_FIELDS) delete patch[k];
+    // A hauling company's ticket is tied to its job by its load. It can't
+    // be moved to another order, or put on one, from here.
+    if (actor?.hauler_id || actor?.role === 'hauler') delete patch.order_id;
+  }
+  if ((actor?.hauler_id || actor?.role === 'hauler') && before && (before.order_id || before.hauler_load_id)) {
     for (const k of ORDER_LOCKED_FIELDS) delete patch[k];
     if (Object.keys(patch).length === 0) {
       return NextResponse.json(
@@ -108,8 +120,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   // browser posted: start is the first Load in, stop the last Unload out.
   // The form shows the same figures; this is the half that can't be edited.
   // The office keeps its hand on the times when it edits a ticket itself.
-  const isOffice = !!actor && ['office', 'admin', 'master_admin'].includes(actor.role);
-  const bone = !isOffice && !actor?.hauler_id;   // Bone's own crew
+  const isOffice = office;
+  const bone = !isOffice && !actor?.hauler_id && actor?.role !== 'hauler';   // Bone's own crew
 
   // Travel on a job is the office's number, set per job on the order. A
   // crew member's ticket against an order keeps it; their waiting time goes

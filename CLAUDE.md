@@ -215,6 +215,30 @@ Check in this order and report which one it was:
 - After any deploy the user may need to hard-refresh / reopen the PWA.
 - Before pushing: `npx tsc --noEmit && npm run build`.
 
+## Screens fail closed — keep them that way
+
+What a screen shows is decided from `/api/me` (the server's reading of the
+sign-in cookie), never from the browser's Supabase client: on a phone whose
+in-browser sign-in has stalled that client answers nothing, and "no answer"
+once meant the full Bone tab bar and the office's ticket form for a hauling
+company's driver.
+
+- `NavBar`: a driver gets the two-tab hauler-driver nav until the server
+  says they are Bone's own. `WorkOrderForm`: the full form only for a login
+  the server names office/admin; no answer draws no ticket at all.
+- The routes are the boundary, not the form: for anyone but the office,
+  both work-order routes drop `TICKET_LINK_FIELDS` (customer, company, load
+  link, dispatch time), a hauler-side login can never set `order_id`, and on
+  a ticket tied to a job its `ORDER_LOCKED_FIELDS` (job, pit, rate) are
+  dropped too. Bone crew's job facts are written from the order.
+- The browser client runs without `navigator.locks` (`lib/supabase-browser.ts`)
+  so a frozen tab can't strand every query; sign-out goes through
+  `lib/sign-out.ts` and `/api/auth/sign-out`, which can't stall.
+- A hauling company's people: role `hauler` (the company) or `driver` with a
+  `hauler_id` (its driver). Either the company adds its drivers itself, or an
+  admin sets "Drives for" on Users. `migrations/006` repairs logins that lost
+  the link; Users shows them in a red box.
+
 ## Approvals are server-side — keep them that way
 
 RLS decides **who** can write a `work_orders` row; it cannot decide **which

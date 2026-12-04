@@ -15,8 +15,10 @@ export default function NavBar({ role, email }: { role: Role; email: string }) {
   const [userId, setUserId] = useState<string | null>(null);
   const [firstName, setFirstName] = useState('');
   // A driver who belongs to a hauling company gets a much shorter nav than
-  // one of Bone's own crew — they are here for haul tickets only.
-  const [haulerId, setHaulerId] = useState<string | null>(null);
+  // one of Bone's own crew — they are here for haul tickets only. Until the
+  // profile has answered (undefined) a driver is shown that short nav: the
+  // company's driver must never be offered Bone's tabs, even for a moment.
+  const [haulerId, setHaulerId] = useState<string | null | undefined>(undefined);
   const [approvals, setApprovals] = useState(0);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
 
@@ -27,16 +29,38 @@ export default function NavBar({ role, email }: { role: Role; email: string }) {
     });
   }, []);
 
+  // Who is signed in, asked of the server (the same cookie that guards the
+  // page), not of the browser's Supabase client, which on a stalled phone
+  // answers nothing. No answer leaves it unknown, and unknown stays on the
+  // short nav. A flat "not signed in" goes back to the sign-in screen.
   useEffect(() => {
-    supabase.auth.getUser().then(async ({ data: { user } }) => {
-      setUserId(user?.id || null);
-      if (!user) return;
-      const { data } = await supabase.from('profiles').select('full_name, hauler_id').eq('id', user.id).single();
-      setHaulerId(data?.hauler_id ?? null);
-      const fn = (data?.full_name || '').trim().split(/\s+/)[0];
-      setFirstName(fn || (email ? email.split('@')[0] : ''));
-    });
+    let live = true;
+    (async () => {
+      try {
+        const res = await fetch('/api/me', { cache: 'no-store' });
+        if (res.status === 401) { window.location.assign('/login'); return; }
+        const json = await res.json();
+        if (!live || !json.ok) return;
+        setUserId(json.me.id);
+        setHaulerId(json.me.hauler_id ?? null);
+        const fn = (json.me.full_name || '').trim().split(/\s+/)[0];
+        setFirstName(fn || (email ? email.split('@')[0] : ''));
+      } catch { /* offline: stays unknown */ }
+    })();
+    return () => { live = false; };
   }, [email]);
+
+  // The browser's own Supabase client does the reading and saving on every
+  // screen. If it has stalled, nothing loads and nothing saves, and the
+  // person has no way to know why. Asked once, with a time limit; a stall
+  // shows a bar with the way out.
+  const [stalled, setStalled] = useState(false);
+  useEffect(() => {
+    let live = true;
+    const timer = setTimeout(() => { if (live) setStalled(true); }, 8000);
+    supabase.auth.getSession().then(() => { clearTimeout(timer); }).catch(() => { clearTimeout(timer); });
+    return () => { live = false; clearTimeout(timer); };
+  }, []);
 
   // Red badge on the tab that owns this role's pending approvals: submitted
   // tickets for office/admin, office-approved ones awaiting funds for the
@@ -142,7 +166,7 @@ export default function NavBar({ role, email }: { role: Role; email: string }) {
       ? funderLinks
       : role === 'hauler'
       ? haulerLinks
-      : role === 'driver' && haulerId
+      : role === 'driver' && haulerId !== null
       ? haulerDriverLinks
       : role === 'driver' || role === 'mechanic'
       ? driverLinks
@@ -185,6 +209,12 @@ export default function NavBar({ role, email }: { role: Role; email: string }) {
     <header className="bg-white border-b border-gray-200 shadow-sm sticky top-0 z-40">
       {/* yellow accent stripe at the top — Bone brand touch */}
       <div className="h-1 bg-accent-400" />
+      {stalled && (
+        <div className="bg-red-700 text-white text-sm px-4 py-2 flex items-center justify-between gap-3 flex-wrap">
+          <span>This phone&apos;s sign-in has stalled, so nothing will load or save. Sign in again to fix it.</span>
+          <button onClick={logout} className="px-3 py-1 rounded-md bg-white text-red-800 font-semibold">Sign in again</button>
+        </div>
+      )}
 
       <div className="max-w-5xl mx-auto px-4">
         {/* Row 1 — logo on the left, bell + email + sign out on the right. */}

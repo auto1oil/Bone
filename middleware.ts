@@ -14,8 +14,9 @@ export async function middleware(request: NextRequest) {
           cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
           response = NextResponse.next({ request });
           // Thirty-day sign-ins, the same as the browser and server clients.
+          // A cookie being removed (no value, or maxAge 0) keeps its removal.
           cookiesToSet.forEach(({ name, value, options }) =>
-            response.cookies.set(name, value, { ...options, maxAge: 60 * 60 * 24 * 30 })
+            response.cookies.set(name, value, { ...options, maxAge: !value || options?.maxAge === 0 ? 0 : 60 * 60 * 24 * 30 })
           );
         },
       },

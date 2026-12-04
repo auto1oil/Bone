@@ -10,11 +10,15 @@ export default async function RemindersLayout({ children }: { children: React.Re
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('role, email')
+    .select('role, email, hauler_id')
     .eq('id', user.id)
     .single();
   if (!profile) redirect('/login');
   if (profile.role === 'customer') redirect('/no-access');
+  // Bone's own staff only. A hauling company's login or driver has no tasks
+  // or reminders here.
+  if (profile.role === 'hauler') redirect('/hauler');
+  if (profile.hauler_id) redirect('/tickets');
 
   return (
     <div className="min-h-screen bg-gray-50">

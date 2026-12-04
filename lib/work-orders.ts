@@ -313,6 +313,16 @@ export const EDITABLE_FIELDS = [
 export const ORDER_LOCKED_FIELDS = [
   'customer_number', 'job_number', 'job_name', 'job_address', 'phase_code',
   'claim_number', 'fsr', 'rate', 'rate_unit',
+  // Where the trucks load is the job's too, not the driver's to move.
+  'supplier',
+] as const;
+
+// What ties a ticket to its job, its customer and its company. Nobody but
+// the office sets these through the ticket routes: a hauling company's
+// ticket gets them from its load, a Bone driver's from the order they pick
+// (which the route writes itself), and the start time is dispatch's.
+export const TICKET_LINK_FIELDS = [
+  'business_id', 'customer_id', 'hauler_id', 'hauler_load_id', 'report_time',
 ] as const;
 
 const NUMERIC_FIELDS = new Set([

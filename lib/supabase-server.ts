@@ -13,8 +13,9 @@ export function createClient() {
           try {
             // Thirty-day sign-ins (the browser client and the middleware say
             // the same, and all three must agree).
+            // A cookie being removed (no value, or maxAge 0) keeps its removal.
             cookiesToSet.forEach(({ name, value, options }) =>
-              cookieStore.set(name, value, { ...options, maxAge: 60 * 60 * 24 * 30 })
+              cookieStore.set(name, value, { ...options, maxAge: !value || options?.maxAge === 0 ? 0 : 60 * 60 * 24 * 30 })
             );
           } catch { /* server component, ignore */ }
         },

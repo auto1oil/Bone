@@ -8,7 +8,7 @@
 
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase-server';
-import { pickEditable } from '@/lib/work-orders';
+import { pickEditable, TICKET_LINK_FIELDS } from '@/lib/work-orders';
 import { loadOrder, jobPickProblem, jobFacts, noJobFacts, finishProblem } from '@/lib/ticket-rules';
 import { withOrderMismatch } from '@/lib/order-match';
 import { createAdminClient } from '@/lib/supabase-admin';
@@ -82,6 +82,16 @@ export async function POST(req: Request) {
   // what scopes the row, and RLS refuses the insert outright if it's missing
   // or someone else's.
   if (actor.hauler_id) row.hauler_id = actor.hauler_id;
+  // And nobody but the office ties a ticket to a job, a customer or a load
+  // by posting it. A hauling company's ticket gets those from its load (the
+  // loads route makes that ticket); a Bone driver's order pick is checked
+  // and written below.
+  const officeActor = ['office', 'admin', 'master_admin'].includes(actor.role) && !actor.hauler_id;
+  if (!officeActor) {
+    for (const k of TICKET_LINK_FIELDS) if (k !== 'hauler_id') delete row[k];
+    if (!actor.hauler_id) delete row.hauler_id;
+    if (actor.hauler_id || actor.role === 'hauler') delete row.order_id;
+  }
 
   // Factor Payment only stands while the company's Auto 1 Funding link does
   // — checked live, since the factoring side can switch it off any time.
@@ -91,8 +101,8 @@ export async function POST(req: Request) {
   }
 
   // ---- Bone's own crew (a lessor's crew gets its job through a load) ----
-  const isOffice = ['office', 'admin', 'master_admin'].includes(actor.role);
-  if (!isOffice && !actor.hauler_id) {
+  const isOffice = officeActor;
+  if (!isOffice && !actor.hauler_id && actor.role !== 'hauler') {
     // One open ticket a day: a second tap on Start hands back the one
     // that's already open (the office may have sent it) instead of making
     // a duplicate.
