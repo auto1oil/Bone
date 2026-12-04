@@ -118,17 +118,24 @@ export default function AddUserPanel({
               {picked && <span className="block mt-1 text-gray-500">{picked.hint}</span>}
             </label>
 
-            {form.role === 'hauler' && (
-              <label className={`${lbl} sm:col-span-2`}>Hauling company
+            {(form.role === 'hauler' || form.role === 'driver') && (
+              <label className={`${lbl} sm:col-span-2`}>{form.role === 'hauler' ? 'Hauling company' : 'Drives for'}
                 <select
                   value={form.hauler_id}
                   onChange={(e) => setForm({ ...form, hauler_id: e.target.value })}
                   className={input}
                 >
-                  <option value="">— Pick a company —</option>
+                  <option value="">{form.role === 'hauler' ? '— Pick a company —' : 'Bone (our own driver)'}</option>
                   {haulers.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
                 </select>
-                {haulers.length === 0 && (
+                {form.role === 'driver' && (
+                  <span className="block mt-1 text-gray-500">
+                    {form.hauler_id
+                      ? 'A hauling company\u2019s driver: sees only My Tickets and New Ticket.'
+                      : 'One of our own drivers: tickets, deliveries, customers, hours and fleet. Pick a company if they drive for a hauler.'}
+                  </span>
+                )}
+                {form.role === 'hauler' && haulers.length === 0 && (
                   <span className="block mt-1 text-gray-500">
                     No hauling companies on file yet — add one under Haulers first.
                   </span>

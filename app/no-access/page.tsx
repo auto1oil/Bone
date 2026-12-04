@@ -1,19 +1,15 @@
 'use client';
-import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase-browser';
+import { signOutHere } from '@/lib/sign-out';
 
 // Customer records live in this app as profiles with role 'customer' — they're
 // the directory the office invoices against, synced from QuickBooks. Nobody
 // signs in as one: there is no customer-facing side any more. If such a login
 // does reach the app, it lands here rather than bouncing around redirects.
 export default function NoAccessPage() {
-  const router = useRouter();
 
   async function signOut() {
-    const supabase = createClient();
-    await supabase.auth.signOut();
-    router.push('/login');
-    router.refresh();
+    await signOutHere(createClient());
   }
 
   return (

@@ -121,6 +121,9 @@ export type WorkOrder = {
   // When the driver got to the job, tapped on the ticket, with the phone's
   // fix (null when the time was typed). The start that prints on the
   // ticket; billed hours still run from the loads.
+  // Not a column: the customer's name, added by the ticket routes for logins
+  // that can't read the customer directory (lib/ticket-customer.ts).
+  customer_name?: string | null;
   arrived_at?: string | null;
   arrived_lat?: number | null;
   arrived_lng?: number | null;

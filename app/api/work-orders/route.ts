@@ -14,6 +14,7 @@ import { withOrderMismatch } from '@/lib/order-match';
 import { createAdminClient } from '@/lib/supabase-admin';
 import { checkFactoringLink } from '@/lib/factoring';
 import { roundTicketTimes } from '@/lib/quarter';
+import { withCustomerName } from '@/lib/ticket-customer';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -102,7 +103,7 @@ export async function POST(req: Request) {
         .eq('submitted_by', user.id).eq('status', 'draft').eq('job_date', day)
         .order('created_at', { ascending: false }).limit(1);
       const existing = (open as Record<string, unknown>[] | null)?.[0];
-      if (existing) return NextResponse.json({ ok: true, work_order: existing, existing: true });
+      if (existing) return NextResponse.json({ ok: true, work_order: await withCustomerName(existing), existing: true });
     }
     // The job is optional to start. When one is picked it has to be open and
     // running that day, and its facts — the rate above all — come from the
@@ -141,5 +142,5 @@ export async function POST(req: Request) {
     .single();
 
   if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 400 });
-  return NextResponse.json({ ok: true, work_order: data });
+  return NextResponse.json({ ok: true, work_order: await withCustomerName(data) });
 }

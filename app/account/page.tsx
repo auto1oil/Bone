@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase-browser';
+import { signOutHere } from '@/lib/sign-out';
 
 export default function AccountPage() {
   const router = useRouter();
@@ -67,6 +68,22 @@ export default function AccountPage() {
         }}
       >
         ← Back
+      </button>
+      {/* Someone sent here to set a first password has no menu to leave by:
+          every other page bounces them back until it's done. */}
+      <button
+        onClick={() => signOutHere(supabase)}
+        style={{
+          background: 'transparent',
+          border: 'none',
+          color: '#b91c1c',
+          fontSize: 14,
+          cursor: 'pointer',
+          marginBottom: 16,
+          float: 'right',
+        }}
+      >
+        Sign out
       </button>
 
       <div

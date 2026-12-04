@@ -1,16 +1,16 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useState, useRef } from 'react';
-import { useRouter, usePathname } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { createClient } from '@/lib/supabase-browser';
 import NotificationBell from './NotificationBell';
 import MessageBubble from './MessageBubble';
+import { signOutHere } from '@/lib/sign-out';
 import { navGroupForRole, featureKey, type Role } from '@/lib/feature-catalog';
 
 const supabase = createClient();
 
 export default function NavBar({ role, email }: { role: Role; email: string }) {
-  const router = useRouter();
   const pathname = usePathname();
   const [userId, setUserId] = useState<string | null>(null);
   const [firstName, setFirstName] = useState('');
@@ -59,9 +59,7 @@ export default function NavBar({ role, email }: { role: Role; email: string }) {
   }, [role, pathname]);
 
   async function logout() {
-    await supabase.auth.signOut();
-    router.push('/login');
-    router.refresh();
+    await signOutHere(supabase);
   }
 
   const adminLinks = [
@@ -190,16 +188,18 @@ export default function NavBar({ role, email }: { role: Role; email: string }) {
 
       <div className="max-w-5xl mx-auto px-4">
         {/* Row 1 — logo on the left, bell + email + sign out on the right. */}
-        <div className="flex items-center justify-between py-3 gap-3">
-          <Link href="/" className="shrink-0 inline-flex items-center" aria-label="Bone — Home">
+        {/* The logo gives way before the buttons do: on a narrow phone, or
+            with big text on, Sign out must never be pushed off the screen. */}
+        <div className="flex items-center justify-between py-3 gap-2 sm:gap-3">
+          <Link href="/" className="min-w-0 shrink inline-flex items-center" aria-label="Bone — Home">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/brand/bone-logo.png"
               alt="Bone"
-              className="h-7 sm:h-9 w-auto"
+              className="h-7 sm:h-9 w-auto max-w-full object-contain object-left"
             />
           </Link>
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
             {userId && <MessageBubble userId={userId} href="/messages" />}
             {userId && <NotificationBell userId={userId} />}
             <Link

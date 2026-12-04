@@ -85,9 +85,10 @@ export async function POST(req: Request) {
       role,
       full_name: full_name || null,
       phone: phone || null,
-      // Only a hauler login carries a company, and it is what scopes them to
-      // their own fleet and loads — a hauler without one sees nothing.
-      hauler_id: role === 'hauler' ? (body.hauler_id || null) : null,
+      // A hauler login carries its company, which scopes it to its own fleet
+      // and loads — a hauler without one sees nothing. A driver may carry
+      // one too: that makes them the company's driver, not one of Bone's.
+      hauler_id: role === 'hauler' || role === 'driver' ? (body.hauler_id || null) : null,
       // An invited user sets their own password from the link.
       must_change_password: !invited,
     })

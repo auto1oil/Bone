@@ -1,4 +1,5 @@
 'use client';
+import { BRAND } from '@/lib/brand';
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase-browser';
 import AddUserPanel from '@/components/AddUserPanel';
@@ -196,9 +197,11 @@ export default function UsersPage() {
     await supabase.from('profiles').update({
       full_name: p.full_name,
       role: p.role,
-      // Only a hauler login carries a company; changing away from the role
-      // clears it so a stale link can't outlive the role that needed it.
-      hauler_id: p.role === 'hauler' ? (p.hauler_id || null) : null,
+      // A hauler login carries its company, and so does a driver who works
+      // for one (a lessor's driver: haul tickets only). A driver with no
+      // company is one of Bone's own. Any other role clears it, so a stale
+      // link can't outlive the role that needed it.
+      hauler_id: p.role === 'hauler' || p.role === 'driver' ? (p.hauler_id || null) : null,
       phone: p.phone ? p.phone.trim() : null,
       contact_email: p.contact_email ? p.contact_email.trim() : null,
     }).eq('id', p.id);
@@ -329,6 +332,12 @@ export default function UsersPage() {
                   <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${roleBadgeClass[u.role] || roleBadgeClass.driver}`}>
                     {u.role}
                   </span>
+                  {/* Whose driver or login this is, when it belongs to a hauling company. */}
+                  {u.hauler_id && (
+                    <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-teal-100 text-teal-900">
+                      {u.role === 'driver' ? 'drives for ' : ''}{haulers.find((h) => h.id === u.hauler_id)?.name || 'a hauling company'}
+                    </span>
+                  )}
                   <div className="text-right shrink-0 min-w-[140px]">
                     {(() => {
                       const n = u.territory_counties?.length ?? 0;
@@ -480,17 +489,26 @@ export default function UsersPage() {
                                 )}
                               </select>
                             </div>
-                            {editing.role === 'hauler' && (
+                            {(editing.role === 'hauler' || editing.role === 'driver') && (
                               <div>
-                                <label className="block text-xs text-gray-600 mb-1">Hauling company</label>
+                                <label className="block text-xs text-gray-600 mb-1">
+                                  {editing.role === 'hauler' ? 'Hauling company' : 'Drives for'}
+                                </label>
                                 <select
                                   value={editing.hauler_id || ''}
                                   onChange={(e) => setEditing({ ...editing, hauler_id: e.target.value || null })}
                                   className="px-2 py-1.5 border border-gray-300 rounded text-sm"
                                 >
-                                  <option value="">— Pick a company —</option>
+                                  <option value="">{editing.role === 'hauler' ? '— Pick a company —' : `${BRAND.name} (our own driver)`}</option>
                                   {haulers.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
                                 </select>
+                                <p className="text-[11px] text-gray-500 mt-1 max-w-sm">
+                                  {editing.role === 'hauler'
+                                    ? 'The company\u2019s own login: loads, pay, their drivers and trucks.'
+                                    : editing.hauler_id
+                                      ? 'A hauling company\u2019s driver: sees only My Tickets and New Ticket.'
+                                      : `One of ${BRAND.name}\u2019s own drivers: tickets, deliveries, customers, hours and fleet.`}
+                                </p>
                               </div>
                             )}
                             <div className="flex gap-2 pt-1">

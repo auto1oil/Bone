@@ -8,6 +8,7 @@ import AvatarEditor from '@/components/AvatarEditor';
 import SupportChatSettings from '@/components/SupportChatSettings';
 import { loadFab, saveFab, FAB_ACTIONS, type FabConfig } from '@/lib/floating-button';
 import AddUserPanel from '@/components/AddUserPanel';
+import { signOutHere } from '@/lib/sign-out';
 
 type AlertMode = 'sound' | 'vibrate' | 'silent';
 
@@ -248,6 +249,18 @@ export default function SettingsPage() {
     <div className="max-w-xl">
       <h1 className="text-2xl font-semibold mb-1">Settings</h1>
       <p className="text-sm text-gray-500 mb-5">Profile, messages, and notifications for this account.</p>
+
+      {/* A second way out, for a phone where the header's Sign out is hard to reach. */}
+      <div className="bg-white border border-gray-200 rounded-lg p-4 mb-5 flex items-center justify-between gap-3 flex-wrap">
+        <div>
+          <h2 className="font-semibold mb-0.5">Sign out</h2>
+          <p className="text-xs text-gray-500">Signs this device out of the app. You&apos;ll need your email and password to get back in.</p>
+        </div>
+        <button onClick={() => signOutHere(supabase)}
+          className="px-4 py-2 text-sm border border-red-300 text-red-700 rounded-md hover:bg-red-50 font-medium">
+          Sign out
+        </button>
+      </div>
 
       {/* App version — force the latest bundle when the auto-update pill doesn't show */}
       <div className="bg-white border border-gray-200 rounded-lg p-4 mb-5">

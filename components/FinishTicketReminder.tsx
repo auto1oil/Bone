@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ticketLabel, type WorkOrder } from '@/lib/work-orders';
+import { createClient } from '@/lib/supabase-browser';
+import { signOutHere } from '@/lib/sign-out';
 
 // The full-screen "finish your haul ticket" reminder. When a driver opens
 // the app in the evening with a started ticket still open — or any time with
@@ -73,6 +75,10 @@ export default function FinishTicketReminder() {
         </Link>
         <button type="button" onClick={later} className="mt-3 text-sm text-gray-500 underline decoration-dotted underline-offset-2">
           Remind me in an hour
+        </button>
+        {/* This covers the header, Sign out with it: a way out stays on it. */}
+        <button type="button" onClick={() => signOutHere(createClient())} className="block mx-auto mt-3 text-xs text-gray-400 underline decoration-dotted underline-offset-2">
+          Sign out
         </button>
       </div>
     </div>

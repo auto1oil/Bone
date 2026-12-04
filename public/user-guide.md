@@ -60,7 +60,9 @@ Users tab. Nobody can sign themselves up; every login starts here.
 
 1. Tap Add user. Enter name, email, phone, and pick the role: Driver / crew,
    Office, Contractor, Funder, Hauler, Admin, Mechanic, or Labor. For a Hauler
-   login, also pick which company it belongs to.
+   login, also pick which company it belongs to. For a Driver, **Drives for**
+   says whose driver they are: leave it on Bone for one of your own, or pick
+   the hauling company they work for.
 2. Leave "Email them a link" ticked and they get an invite to set their own
    password. Untick it for a temporary password shown once, to read out.
    Each row shows when that person last signed in, or "never signed in".
@@ -70,7 +72,21 @@ Users tab. Nobody can sign themselves up; every login starts here.
    removes a login after a second confirming tap.
 
 A hauling company adds its own drivers from its Drivers tab, so you don't need
-to create those.
+to create those. If you do add or fix one yourself, the role and **Drives
+for** decide what the login sees:
+
+| Who | Role | Company | What they see |
+|---|---|---|---|
+| A hauling company's own login | Hauler | their company | Loads, Tickets, Pay, Drivers, Trucks & Equipment, Availability, Company, Messages |
+| A hauling company's driver | Driver / crew | their company | My Tickets and New Ticket only |
+| One of Bone's own drivers | Driver / crew | Bone | Tickets, Deliveries, Customers, Hours, Fleet, Tasks, Reminders |
+
+A driver left on Bone by mistake sees Bone's customers, fleet and hours, so
+check **Drives for** on anyone who works for a hauler. The Users list shows a
+teal tag with the company on every login that belongs to one.
+
+**Signing out** is at the top right of every screen, and also under Settings
+(the gear).
 
 ### Dashboard
 

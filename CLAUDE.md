@@ -254,6 +254,9 @@ Each rule is enforced server-side (route check and/or RLS), never only in UI:
   deletes hours, edits or deletes clock sessions, or clocks someone else in
   or out (`time_clock own` is select-only).
 - **Users**: adding users, setting roles, resetting passwords — admin routes.
+  `profiles.hauler_id` is kept for role `hauler` (the company's login) and
+  role `driver` (that company's driver: two tabs, no Bone data); a driver
+  with no `hauler_id` is Bone's own. Any other role clears it.
   The one exception is a hauling company adding its own drivers via
   `/api/haulers/drivers`. Public sign-up must stay OFF in Supabase Auth.
 - **Money**: customer rates and hauler pay rates are office + admin; haulers

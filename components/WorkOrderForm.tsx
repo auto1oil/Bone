@@ -977,7 +977,10 @@ export default function WorkOrderForm({
   // time — or, on a paper day, photos of the paper ticket and its totals.
   const clock = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '');
   const weekday = draft.job_date ? new Date(`${draft.job_date}T12:00:00`).toLocaleDateString([], { weekday: 'short' }).toUpperCase() : '';
-  const customerName = customers.find((c) => c.id === draft.customer_id)?.name || '';
+  // From the directory when this login can read it; otherwise the name the
+  // server sent with the ticket (a hauling company's login can't).
+  const customerName = customers.find((c) => c.id === draft.customer_id)?.name
+    || (workOrder?.business_id && workOrder.business_id === draft.customer_id ? workOrder.customer_name : '') || '';
   const reportLabel = draft.report_time
     ? new Date(`2000-01-01T${draft.report_time}:00`).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
     : '';
