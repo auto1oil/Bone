@@ -4,6 +4,7 @@ import { PLACE_RADIUS_FT } from '@/lib/place-radius';
 import { TICKET_FORMATS, formNumberText, parseFormNumber } from '@/lib/ticket-formats';
 import { fromFeet, toFeet } from '@/lib/distance';
 import AdminSubNav from '@/components/AdminSubNav';
+import MaterialTypesManager from '@/components/MaterialTypesManager';
 import { createClient } from '@/lib/supabase-browser';
 
 // Work-order setup: which QuickBooks item every ticket bills against, and the
@@ -221,6 +222,8 @@ export default function WorkOrderSetupPage() {
         {itemId && <p className="text-xs text-gray-500 mt-2">Billing as <strong>{itemName || itemId}</strong>.</p>}
         {savedItem && <p className="text-xs text-emerald-700 mt-1">Saved ✓</p>}
       </div>
+
+      <MaterialTypesManager />
 
       <div className="bg-white border border-gray-200 rounded-lg p-4 mb-5">
         <h2 className="font-semibold mb-1">Ticket numbers</h2>

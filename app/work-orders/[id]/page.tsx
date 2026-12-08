@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase-browser';
-import { STATUS_LABEL, STATUS_TONE, ticketLabel, formNumber, type WorkOrder, type WorkOrderStatus } from '@/lib/work-orders';
+import { STATUS_LABEL, STATUS_TONE, ticketLabel, htLabel, formNumber, type WorkOrder, type WorkOrderStatus } from '@/lib/work-orders';
 import { ticketFormatInfo } from '@/lib/ticket-formats';
 import WorkOrderForm from '@/components/WorkOrderForm';
 import PlaceCheckPanel from '@/components/PlaceCheckPanel';
@@ -32,7 +32,7 @@ export default function OfficeWorkOrderPage({ params }: { params: { id: string }
   const [adminMsg, setAdminMsg] = useState('');
   // Paper copies that came in carrying this ticket's number.
   const [clashes, setClashes] = useState<{ id: string; label: string; number: string }[]>([]);
-  const woId = wo?.id; const woLabel = wo ? ticketLabel(wo) : '';
+  const woId = wo?.id; const woLabel = wo ? htLabel(wo) : '';
   useEffect(() => {
     if (!woId) return;
     (async () => {
@@ -40,7 +40,7 @@ export default function OfficeWorkOrderPage({ params }: { params: { id: string }
       const { data } = await supabase.from('work_orders')
         .select('id, ticket_no, ticket_number, paper, paper_dup, ticket_format')
         .eq('paper_dup_of', woLabel).gt('paper_dup', 0).limit(10);
-      setClashes(((data as WorkOrder[]) || []).map((r) => ({ id: r.id, label: ticketLabel(r), number: formNumber(r) || '' })));
+      setClashes(((data as WorkOrder[]) || []).map((r) => ({ id: r.id, label: htLabel(r), number: formNumber(r) || '' })));
     })();
   }, [woId, woLabel]);
 
@@ -192,7 +192,7 @@ export default function OfficeWorkOrderPage({ params }: { params: { id: string }
           {wo.job_number ? `Job ${wo.job_number}` : 'Field ticket'}
           {wo.day_number ? ` · Day ${wo.day_number}` : ''}
           <span className="block text-sm font-normal text-gray-600 tabular-nums">
-            {formNumber(wo) ? `${ticketFormatInfo(wo.ticket_format).label} #${formNumber(wo)} · ` : ''}{ticketLabel(wo)}
+            {formNumber(wo) ? `${ticketFormatInfo(wo.ticket_format).label} #${formNumber(wo)}` : ticketLabel(wo)}
           </span>
         </h1>
         <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${STATUS_TONE[wo.status as WorkOrderStatus]}`}>

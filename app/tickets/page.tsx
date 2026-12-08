@@ -28,7 +28,9 @@ export default function MyTicketsPage() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
       const { data: me } = await supabase.from('profiles').select('role, hauler_id').eq('id', user.id).single();
-      setBoneStaff(!!me && !me.hauler_id && ['driver', 'mechanic', 'labor'].includes(me.role));
+      // Bone's crew are on Bone's clock; a hauling company's driver is on
+      // their company's clock (its Time Clock tab), never Bone's board.
+      setBoneStaff(!!me && ['driver', 'mechanic', 'labor'].includes(me.role));
     })();
   }, []);
 

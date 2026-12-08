@@ -8,6 +8,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase-server';
 import { createAdminClient } from '@/lib/supabase-admin';
+import { sendPushToUsers } from '@/lib/webpush';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -59,6 +60,18 @@ export async function POST(req: Request, { params }: { params: { id: string } })
       driver_name: driver.full_name || driver.email || null,
     }).eq('id', load.work_order_id);
   }
+
+  // Tell the driver. Assigning the same driver again sends it again: the
+  // way back when they lost it or the first one didn't reach them.
+  try {
+    const { data: full } = await db.from('hauler_loads').select('*').eq('id', load.id).maybeSingle();
+    const l = full as { job_name?: string | null; job_number?: string | null; job_date?: string | null } | null;
+    const title = 'New load from your company';
+    const text = [l?.job_name || (l?.job_number ? `Job ${l.job_number}` : null), l?.job_date].filter(Boolean).join(' · ') || 'A haul ticket is waiting for you.';
+    const link = load.work_order_id ? `/tickets/${load.work_order_id}` : '/tickets';
+    await db.from('notifications').insert({ recipient_id: driver.id, kind: 'job_assigned', title, body: text, link });
+    await sendPushToUsers([driver.id], { title, body: text, url: link });
+  } catch { /* the assignment stands either way */ }
 
   return NextResponse.json({ ok: true, driver_id: driver.id });
 }

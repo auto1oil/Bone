@@ -52,6 +52,7 @@ function toDraft(o: JobOrder | null): Draft {
     status: (v(o?.status) === 'active' ? 'open' : v(o?.status)) || 'open',
     notes: v(o?.notes),
     ticket_format: ticketFormat(o?.ticket_format),
+    driver_notes: v(o?.driver_notes),
   };
 }
 
@@ -112,6 +113,7 @@ export default function OrderForm({ order, template = null }: { order: JobOrder 
       unit_number: txt(draft.unit_number),
       status: draft.status,
       notes: txt(draft.notes),
+      driver_notes: txt(draft.driver_notes),
       ...(draft.ticket_format !== 'bone' || ticketFormat(order?.ticket_format) !== 'bone'
         ? { ticket_format: draft.ticket_format === 'bone' ? null : draft.ticket_format } : {}),
     };
@@ -145,7 +147,7 @@ export default function OrderForm({ order, template = null }: { order: JobOrder 
           <div className="col-span-2 sm:col-span-3">
             <CustomerPicker value={draft.business_id} onChange={(id) => set('business_id', id)} />
           </div>
-          <label><span className={label}>Customer #</span>
+          <label><span className={label}>Customer account # <span className="font-normal text-gray-400">(optional)</span></span>
             <input value={draft.customer_number} onChange={(e) => set('customer_number', e.target.value)} className={input} />
           </label>
           <label className="col-span-1 sm:col-span-2"><span className={label}>Job name</span>
@@ -304,8 +306,13 @@ export default function OrderForm({ order, template = null }: { order: JobOrder 
       </div>
 
       <div className={card}>
-        <label><span className={label}>Notes</span>
-          <textarea rows={3} value={draft.notes} onChange={(e) => set('notes', e.target.value)} className={input} />
+        <label><span className={label}>Notes for the drivers</span>
+          <textarea rows={3} value={draft.driver_notes} onChange={(e) => set('driver_notes', e.target.value)} className={input}
+            placeholder="Gate code, where to stage, who to call… Drivers and haulers see this on their ticket; it never prints on it." />
+        </label>
+        <label className="block mt-3"><span className={label}>Office notes</span>
+          <textarea rows={3} value={draft.notes} onChange={(e) => set('notes', e.target.value)} className={input}
+            placeholder="For the office only." />
         </label>
       </div>
 

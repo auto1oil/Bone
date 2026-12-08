@@ -21,7 +21,8 @@ const SAFE_COLUMNS = [
   'id', 'order_number', 'business_id', 'job_name', 'job_number', 'phase_code', 'job_address', 'pickup_address', 'dropoff_address',
   'start_date', 'end_date', 'start_time', 'stop_time', 'travel_hours', 'down_hours',
   'pay_rate', 'rate_unit', 'fsr', 'tonnage', 'tonnage_type', 'equipment_type', 'unit_number',
-  'status', 'notes',
+  // The order's notes for the drivers, never the office's own notes.
+  'status', 'driver_notes',
 ].join(', ');
 
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
@@ -57,5 +58,6 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
     customer = (b as { name: string } | null)?.name ?? null;
   }
 
-  return NextResponse.json({ ok: true, order: { ...(order as unknown as Record<string, unknown>), customer } });
+  const o2 = order as unknown as Record<string, unknown>;
+  return NextResponse.json({ ok: true, order: { ...o2, notes: o2.driver_notes ?? null, customer } });
 }

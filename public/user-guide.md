@@ -494,11 +494,22 @@ right) and allow them when the phone asks.
    - **First load in** and **Last unload out** fill themselves from your
      load taps. Your hours run between these two.
 
-   **Times are kept to the nearest 15 minutes**: 6:07 is saved as 6:00, 6:08
-   as 6:15. That covers Day start, Job start, clocking out, and the First
-   load in and Last unload out that set your hours. The four taps on each
-   load keep their exact minute, since they're the record of where the
-   truck was.
+   **Your hours run from Job start (Arrived at job) to your last Unload
+   out.** Job start rounds UP to the next 15 minutes (6:01 is 6:15); the end
+   rounds to the nearest 15. Clocking in and out is exact, to the minute.
+   The four taps on each load keep their exact minute, since they're the
+   record of where the truck was. If you forget Arrived at job, your first
+   Load in is used instead.
+
+   **Notes from dispatch** show in an amber box near the top. They're for
+   you and never print on the ticket. **Your notes** at the bottom do print.
+
+   **Material**: pick it from the list at the top. Switched materials
+   partway through the day? Change it on that load. Not on the list? Pick
+   Other and type it.
+
+   **At the end**: pick **Signed out** loaded or empty, sign in the driver
+   box, have the foreman sign, and tap **Open the ticket PDF** for a copy.
 3. **Stamp each load with one tap**: Load in when you arrive at the pit, Load
    out when you leave loaded, Unload in when you arrive at the job, Unload
    out when you leave empty. The time saves the instant you tap; your GPS
@@ -689,6 +700,19 @@ company's work.
    the whole company, with a note such as "in the shop". The next two weeks
    show as a green and red strip, and Bone sees the same strip before sending
    work.
+
+### Your own time clock and office logins
+
+- **Time Clock tab**: your drivers clock in and out at the top of My
+  Tickets (or in the Day start box on their ticket). You see the week here,
+  exact to the minute, and **Save time cards (PDF)** gives one page per
+  driver with a signature line. Bone doesn't see your clock.
+- **Office logins**: on Drivers, tap **Add someone** and pick **Office /
+  admin**. That login runs your company's side like you do (loads, pay,
+  drivers, trucks, time cards) and sees nothing of Bone's.
+- **Sending a load to a driver**: your drivers aren't told about a load
+  when Bone offers it to you, only when you send it to them. If they lost
+  it, tap **Send to driver again**.
 
 ### Take loads
 

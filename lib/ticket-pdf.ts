@@ -142,7 +142,15 @@ async function drawBoneTicket(
     const { data: h } = await db.from('haulers').select('name').eq('id', wo.hauler_id).maybeSingle();
     carrier = (h as { name: string } | null)?.name ?? null;
   }
-  let contractor = wo.customer_number;
+  // The contractor is the customer picked once on the order; its account
+  // number rides beside the name only when the office gave one.
+  let contractor: string | null = null;
+  if (wo.business_id) {
+    const { data: b } = await db.from('businesses').select('name').eq('id', wo.business_id).maybeSingle();
+    contractor = (b as { name: string } | null)?.name ?? null;
+  }
+  if (contractor && wo.customer_number && wo.customer_number.trim()) contractor = `${contractor} (#${wo.customer_number.trim()})`;
+  if (!contractor) contractor = wo.customer_number || null;
   if (!contractor && wo.customer_id) {
     const { data: c } = await db.from('profiles').select('business_name, full_name').eq('id', wo.customer_id).maybeSingle();
     const p = c as { business_name: string | null; full_name: string | null } | null;
@@ -171,7 +179,7 @@ async function drawBoneTicket(
     text(tn, R - bold.widthOfTextAtSize(tn, 11) - 6, 738, 11, bold);
     // Under it, small: the app's own reference, and whether this is a copy
     // of a paper sheet.
-    const under = [sheet ? ticketLabel(wo) : null, wo.paper ? 'PAPER COPY' : null].filter(Boolean).join('  ·  ');
+    const under = wo.paper ? 'PAPER COPY' : '';
     if (under) text(under, R - bold.widthOfTextAtSize(under, 7) - 6, 728, 7, bold);
   }
 

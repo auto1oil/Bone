@@ -62,21 +62,32 @@ Check in this order and report which one it was:
     request, and the pick is checked (`jobPickProblem`: open, date in range).
   - **One open ticket a day**: a Bone crew POST that finds their draft for
     that date returns it instead of making another.
-  - **Quarter hours** (`lib/quarter.ts`): ticket times are kept to the
-    nearest 15 minutes — `arrived_at`, `start_at`, `stop_at`,
-    `driver_start_at`, `driver_end_at` (both work-order routes round what
-    they're sent; `stampSpan` rounds the first Load in / last Unload out it
-    derives) — and so are self clock-ins and clock-outs. The four stamps on
-    each load stay to the minute: they are the GPS record.
+  - **Quarter hours** (`lib/quarter.ts`): `arrived_at` rounds UP to the
+    quarter (`ceilToQuarter`, owner's rule); `start_at`, `stop_at`,
+    `driver_start_at`, `driver_end_at` round to the nearest. Both
+    work-order routes round what they're sent. The time clock is exact
+    (never rounded), and each load's four stamps stay to the minute.
   - **The time boxes** at the top of the driver view: Day start (the time
     clock, `SelfClock variant="box"`, Bone's own crew only, never on a
     ticket), Job start (Arrived at job), First load in, Last unload out.
   - **Arrived at job** (`work_orders.arrived_at` + lat/lng/accuracy): one
     tap in the driver view, saved at once with the fix after; typed when
     forgotten (no fix). It prints as START on the Bone ticket and as
-    "Arrived at pit/job" on Custom Trucking's. It does not move billed
-    hours, which still run from the loads. The time clock is the office's
-    record and never prints on a ticket.
+    "Arrived at pit/job" on Custom Trucking's. **It is the ticket's start:**
+    hours run from it to the last Unload out (the PATCH submit and the
+    driver view both use `arrived_at ?? first Load in`). The time clock is
+    the office's record and never prints on a ticket.
+  - **From the order**: `jobFacts` also carries `dropoff_address` (a map pin
+    on the driver view) and `dispatch_notes` (from `job_orders.driver_notes`:
+    shown on the ticket screen, never printed; office-only to write). The
+    ticket's `notes` are the driver's and print. A hauler load's notes go to
+    `dispatch_notes`. The order's own `notes` are office-only and are not in
+    the hauler's order window.
+  - **Materials**: `material_types` (office/admin keep it on Tickets >
+    Setup); `MaterialPicker` on the ticket and on every load, with "Other".
+  - **Driver view also has**: Signed out (loaded/empty), the driver's own
+    signature, and "Open the ticket PDF" (opens the PDF itself, no share
+    sheet).
   - **Loads**: four taps each (time saved at once, GPS after), a BOL photo
     per load (`ScanButton` kind `bol` reads ticket number and net tons),
     Undo by tapping a stamp, **Edit times** to type them (marked ✎ in
@@ -97,9 +108,11 @@ Check in this order and report which one it was:
     `HT-<n>` (`ticketLabel`) — the app's own reference. `ticket_number` is
     the paper pad's own number, typed on a paper copy.
   - **Form number** (`work_orders.form_no` + `form_no_format`, shown by
-    `formNumber`): each ticket form has its own run, continuing its paper
-    pad (`ticket_form_counters`, seeded once). The `assign_form_no` trigger
-    hands it out when a ticket leaves draft, re-numbers on a change of form,
+    `formNumber`, and by `ticketLabel` as `#n` — HT-n is only `htLabel`, the
+    internal reference used by history and paper-clash links): each ticket
+    form has its own run, continuing its paper pad (`ticket_form_counters`,
+    seeded once). The `assign_form_no` trigger hands it out the moment a
+    ticket exists (drafts too, so the driver sees it from the first tap), re-numbers on a change of form,
     never repeats a number on a form, skips a number a paper copy of that
     form was uploaded with, and discards any `form_no` a request sends. The
     office moves a counter on Tickets > Setup (Skip / Start here, to hold
@@ -271,6 +284,15 @@ Each rule is enforced server-side (route check and/or RLS), never only in UI:
   which puts it back to Approved. The DELETE route takes a reason past a
   draft, voids a live Bone invoice with the ticket, logs `deleted`, and
   refuses a ticket invoiced in QuickBooks or already sent to the funding app.
+- **Hauling companies' time clock**: their drivers clock in from My
+  Tickets / the ticket like Bone's do, but they are kept off Bone's board
+  (`/admin/hours` lists `hauler_id is null` only). The company sees its own
+  people at `/hauler/time-clock` and saves PDF time cards through
+  `/api/haulers/time-cards` (role `hauler` only, own company only, read with
+  the service role). A company can add its own office login (role
+  `hauler`) as well as drivers through `/api/haulers/drivers`.
+- **Load offers** notify the company's `hauler` logins only; a driver hears
+  when the company assigns them (`/assign`, which re-sends on a repeat).
 - **Hours / time clock**: employees clock themselves via
   `/api/time-clock/self` and may log `hours` rows (Bone's own drivers from
   anywhere, position recorded; shop staff inside a work site once one

@@ -2,8 +2,10 @@
 // POST /api/haulers/drivers — create a driver login for that company.
 //
 // A hauling company knows who is driving today; Bone's office doesn't. So
-// the company creates its own driver logins — but only ever for itself, and
-// only ever as drivers.
+// the company creates its own logins — only ever for itself, and only ever
+// as one of two things: a driver (haul tickets only), or another company
+// login (role hauler: loads, pay, drivers, trucks — that company's side and
+// nothing of Bone's).
 //
 // Both of those are enforced here rather than trusted from the request: the
 // role is hard-coded and the company is read off the caller's own profile.
@@ -65,6 +67,8 @@ export async function POST(req: Request) {
   const email = String(body.email || '').trim().toLowerCase();
   const fullName = String(body.full_name || '').trim();
   const phone = String(body.phone || '').trim();
+  // Only these two, whatever is posted.
+  const role = body.role === 'hauler' ? 'hauler' : 'driver';
   if (!email) return NextResponse.json({ ok: false, error: 'enter their email' }, { status: 400 });
 
   const admin = createAdminClient();
@@ -107,7 +111,7 @@ export async function POST(req: Request) {
   const { error: upErr } = await admin
     .from('profiles')
     .update({
-      role: 'driver',
+      role,
       hauler_id: gate.haulerId,
       full_name: fullName || null,
       phone: phone || null,
@@ -117,5 +121,5 @@ export async function POST(req: Request) {
     .eq('id', userId);
   if (upErr) return NextResponse.json({ ok: false, error: upErr.message }, { status: 400 });
 
-  return NextResponse.json({ ok: true, email, password, invited });
+  return NextResponse.json({ ok: true, email, password, invited, role });
 }

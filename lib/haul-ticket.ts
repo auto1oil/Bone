@@ -42,7 +42,7 @@ export async function startHaulTicket(
         : Promise.resolve({ data: null }),
     ]);
     const named = driver as { full_name: string | null; email: string } | null;
-    const job = order as { job_address: string | null; pickup_address: string | null; ticket_format?: string | null } | null;
+    const job = order as { job_address: string | null; pickup_address: string | null; dropoff_address?: string | null; driver_notes?: string | null; ticket_format?: string | null } | null;
 
     const { data: wo, error } = await db
       .from('work_orders')
@@ -71,7 +71,11 @@ export async function startHaulTicket(
         // hourly job bills hours even when the driver records tonnage.
         rate: load.rate,
         rate_unit: load.rate_unit,
-        notes: load.notes,
+        // Where they dump, for the map pin; and the office's notes for the
+        // driver, shown on screen but never printed. The ticket's own notes
+        // are the driver's, and print.
+        dropoff_address: job?.dropoff_address || load.dropoff || null,
+        dispatch_notes: [job?.driver_notes, load.notes].filter((x) => x && String(x).trim()).join('\n') || null,
       })
       .select('id')
       .single();

@@ -129,8 +129,5 @@ export async function drawCustomerForm(
     const page = doc.addPage(form.PAGE ?? [612, 792]);
     const pen = new Pen(page, f);
     form.draw(pen, { ...base, loads: rows.slice(i, i + form.ROWS), continued: i > 0 });
-    // The app's own reference, small in the foot margin, so the office can
-    // find the ticket behind a sheet that carries the customer's number.
-    if (formNumber(wo)) pen.text(`${BRAND.name} ref ${ticketLabel(wo)}`, 14, 7, 5, f.font, DIM);
   }
 }

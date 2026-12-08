@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import AdminSubNav from '@/components/AdminSubNav';
 import WorkOrderList from '@/components/WorkOrderList';
@@ -67,7 +68,10 @@ export default function WorkOrdersPage() {
         ]}
         roles={['office', 'admin', 'master_admin']}
       />
-      <h1 className="text-2xl font-semibold mb-3">Tickets</h1>
+      <div className="flex items-baseline justify-between gap-2 flex-wrap mb-3">
+        <h1 className="text-2xl font-semibold">Tickets</h1>
+        <Link href="/work-orders/new" className="px-3 py-2 text-sm bg-brand-700 text-white rounded-md hover:bg-brand-900 font-medium">+ New ticket</Link>
+      </div>
       <TodayStrip />
 
       {/* What's waiting on the office, front and center. */}

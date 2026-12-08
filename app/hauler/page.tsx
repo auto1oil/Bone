@@ -372,13 +372,21 @@ export default function HaulerLoadsPage() {
                               <span className="text-xs text-gray-600">
                                 Driver: <strong>{nameOf(l.driver_id) || 'not assigned'}</strong>
                               </span>
+                              {/* Sending to the same driver again re-sends it: the
+                                  way back when they lost it or never got it. */}
+                              {l.driver_id && (
+                                <button onClick={() => assignDriver(l.id, l.driver_id!)} disabled={busy === l.id}
+                                  className="px-2 py-1 text-xs rounded-md border border-brand-700 text-brand-700 font-medium disabled:opacity-50">
+                                  {busy === l.id ? 'Sending…' : 'Send to driver again'}
+                                </button>
+                              )}
                               <select
-                                value={l.driver_id || ''}
-                                onChange={(e) => assignDriver(l.id, e.target.value)}
+                                value=""
+                                onChange={(e) => { if (e.target.value) assignDriver(l.id, e.target.value); }}
                                 disabled={busy === l.id}
                                 className="px-2 py-1 border border-gray-300 rounded-md text-xs disabled:opacity-50"
                               >
-                                <option value="">Change driver…</option>
+                                <option value="">{l.driver_id ? 'Change driver…' : 'Send to a driver…'}</option>
                                 {assignable.map((c) => (
                                   <option key={c.id} value={c.id}>
                                     {c.id === meId ? 'Me' : (c.full_name || c.email)}

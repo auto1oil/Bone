@@ -3575,8 +3575,8 @@ begin
             and public.pad_number(ticket_number) = pn));
   end if;
 
-  -- Still with the driver: no number yet.
-  if new.status = 'draft' then return new; end if;
+  -- Every ticket is numbered from the moment it exists, so the driver sees
+  -- the form's number at the top from the first tap.
   -- A paper copy carries the number printed on its own sheet.
   if pn is not null then return new; end if;
   -- Already numbered on this form.
@@ -3618,3 +3618,35 @@ alter table public.work_orders add column if not exists arrived_at       timesta
 alter table public.work_orders add column if not exists arrived_lat      numeric(9,6);
 alter table public.work_orders add column if not exists arrived_lng      numeric(9,6);
 alter table public.work_orders add column if not exists arrived_accuracy numeric(10,2);
+
+
+-- ==========================================================================
+-- 55. Drop-off, dispatch notes, material list
+-- ==========================================================================
+-- Where the trucks dump, carried from the order so the driver gets the pin;
+-- and dispatch's notes for the driver, shown on the ticket screen and never
+-- printed on the ticket. Both are written by the server from the order.
+alter table public.work_orders add column if not exists dropoff_address text;
+alter table public.work_orders add column if not exists dispatch_notes  text;
+alter table public.job_orders  add column if not exists driver_notes    text;
+
+-- The materials a driver picks from. Admins and the office add to it.
+create table if not exists public.material_types (
+  id         uuid primary key default gen_random_uuid(),
+  name       text not null,
+  active     boolean not null default true,
+  created_at timestamptz not null default now()
+);
+create unique index if not exists material_types_name_idx on public.material_types (lower(name));
+grant select, insert, update, delete on public.material_types to authenticated;
+alter table public.material_types enable row level security;
+drop policy if exists "material types read" on public.material_types;
+create policy "material types read" on public.material_types for select to authenticated using (true);
+drop policy if exists "material types manage" on public.material_types;
+create policy "material types manage" on public.material_types for all to authenticated
+  using (public.is_admin() or public.has_role(array['office']))
+  with check (public.is_admin() or public.has_role(array['office']));
+insert into public.material_types (name) values
+  ('Road base'), ('Fill'), ('Topsoil'), ('Sand'), ('Gravel'), ('Pea gravel'),
+  ('Rip rap'), ('Asphalt'), ('Concrete'), ('Dirt / spoils'), ('Pipe haul off')
+on conflict do nothing;

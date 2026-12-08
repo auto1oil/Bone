@@ -20,7 +20,7 @@ export default function HaulerDriversPage() {
   const [drivers, setDrivers] = useState<Driver[]>([]);
   const [loading, setLoading] = useState(true);
   const [adding, setAdding] = useState(false);
-  const [draft, setDraft] = useState({ full_name: '', email: '', phone: '' });
+  const [draft, setDraft] = useState({ full_name: '', email: '', phone: '', role: 'driver' });
   const [invite, setInvite] = useState(true);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
@@ -54,7 +54,7 @@ export default function HaulerDriversPage() {
       const json = await res.json();
       if (!json.ok) { setError(json.error || 'Could not add the driver.'); return; }
       setCreated({ email: json.email, password: json.password });
-      setDraft({ full_name: '', email: '', phone: '' });
+      setDraft({ full_name: '', email: '', phone: '', role: 'driver' });
       setAdding(false);
       refresh();
     } catch {
@@ -77,6 +77,7 @@ export default function HaulerDriversPage() {
   const input = 'w-full px-2.5 py-1.5 border border-gray-300 rounded-md text-sm';
   const label = 'block text-xs font-medium text-gray-600 mb-1';
   const crew = drivers.filter((d) => d.role === 'driver');
+  const office = drivers.filter((d) => d.role === 'hauler');
 
   return (
     <div className="space-y-4">
@@ -88,13 +89,15 @@ export default function HaulerDriversPage() {
           onClick={() => { setAdding((v) => !v); setError(''); }}
           className="px-3 py-1.5 text-sm rounded-md bg-brand-700 text-white font-medium hover:bg-brand-900"
         >
-          {adding ? 'Cancel' : '+ Add driver'}
+          {adding ? 'Cancel' : '+ Add someone'}
         </button>
       </div>
 
       <p className="text-sm text-gray-600">
         Your drivers sign in and fill out haul tickets. They don&apos;t see your
-        rates, your fleet settings, or anyone else&apos;s work.
+        rates, your fleet settings, or anyone else&apos;s work. An office login
+        runs your company&apos;s side like you do: loads, pay, drivers, trucks and
+        time cards. Neither sees anything of Bone&apos;s.
       </p>
 
       {error && <p className="text-sm text-red-600">{error}</p>}
@@ -111,6 +114,12 @@ export default function HaulerDriversPage() {
             <label><span className={label}>Phone</span>
               <input type="tel" value={draft.phone} onChange={(e) => setDraft({ ...draft, phone: e.target.value })} className={input} />
             </label>
+            <label className="sm:col-span-3"><span className={label}>What they do</span>
+              <select value={draft.role} onChange={(e) => setDraft({ ...draft, role: e.target.value })} className={input}>
+                <option value="driver">Driver: their own haul tickets only</option>
+                <option value="hauler">Office / admin: runs your company&apos;s side</option>
+              </select>
+            </label>
           </div>
           <label className="mt-3 flex items-start gap-2 text-sm text-gray-700 cursor-pointer">
             <input type="checkbox" checked={invite} onChange={(e) => setInvite(e.target.checked)} className="mt-0.5 h-4 w-4" />
@@ -121,7 +130,7 @@ export default function HaulerDriversPage() {
             disabled={busy === 'add'}
             className="mt-3 px-3 py-1.5 text-sm rounded-md bg-brand-700 text-white font-medium hover:bg-brand-900 disabled:opacity-50"
           >
-            {busy === 'add' ? 'Adding…' : 'Add driver'}
+            {busy === 'add' ? 'Adding…' : draft.role === 'hauler' ? 'Add office login' : 'Add driver'}
           </button>
         </div>
       )}
@@ -193,6 +202,27 @@ export default function HaulerDriversPage() {
           </div>
         )}
       </div>
+
+      {office.length > 0 && (
+        <div className="bg-white border border-gray-200 rounded-lg p-4">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-500 mb-3">Office logins</h2>
+          <div className="space-y-1.5">
+            {office.map((d) => (
+              <div key={d.id} className="flex justify-between items-center gap-3 text-sm border-b border-gray-100 last:border-0 pb-1.5 last:pb-0">
+                <span className="min-w-0">
+                  <span className={`font-medium ${d.active ? '' : 'text-gray-400'}`}>{d.full_name || d.email}</span>
+                  <span className="text-gray-500"> · {[d.email, d.phone].filter(Boolean).join(' · ')}</span>
+                  {!d.active && <span className="ml-2 text-[11px] text-gray-500">(deactivated)</span>}
+                </span>
+                <button onClick={() => setActive(d, !d.active)} disabled={busy === d.id}
+                  className="text-xs text-brand-700 hover:underline disabled:opacity-50 shrink-0">
+                  {d.active ? 'Deactivate' : 'Reactivate'}
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

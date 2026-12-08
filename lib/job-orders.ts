@@ -55,6 +55,9 @@ export type JobOrder = {
   min_hours?: number | null;
   // The form this job's tickets print on (lib/ticket-formats.ts).
   ticket_format?: string | null;
+  // Notes for the drivers on this job: they see them on the ticket screen;
+  // they never print on the ticket.
+  driver_notes?: string | null;
   // What the CUSTOMER pays. Office only — haulers cannot read this table.
   rate: number | null;
   // What a hauler is paid on this job by default. Also office only.
@@ -80,7 +83,7 @@ export const ORDER_EDITABLE_FIELDS = [
   'business_id', 'customer_number', 'job_name', 'job_number', 'phase_code',
   'job_address', 'pickup_address', 'dropoff_address', 'start_date', 'end_date', 'start_time', 'stop_time',
   'travel_hours', 'down_hours', 'min_hours', 'rate', 'pay_rate', 'rate_unit', 'fuel_surcharge',
-  'fsr', 'tonnage', 'tonnage_type', 'equipment_type', 'unit_number', 'status', 'notes', 'ticket_format',
+  'fsr', 'tonnage', 'tonnage_type', 'equipment_type', 'unit_number', 'status', 'notes', 'ticket_format', 'driver_notes',
 ] as const;
 
 const ORDER_NUMERIC_FIELDS = new Set([

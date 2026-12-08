@@ -81,7 +81,7 @@ export async function createTicketInvoice(db: SupabaseClient, workOrderId: strin
     job_number: wo.job_number,
     // The number on the ticket the customer is holding, with the app's own
     // reference beside it.
-    ticket_label: formNumber(wo) ? `${formNumber(wo)} (${ticketLabel(wo)})` : ticketLabel(wo),
+    ticket_label: formNumber(wo) || ticketLabel(wo),
     job_date: wo.job_date,
     description: [ticketDescription(wo), wo.job_date ? `hauled ${wo.job_date}` : null, `ticket ${formNumber(wo) || ticketLabel(wo)}`].filter(Boolean).join(' · '),
     quantity: billing.qty,

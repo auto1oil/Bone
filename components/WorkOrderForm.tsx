@@ -19,7 +19,8 @@ import {
 } from '@/lib/work-orders';
 import { runsOn } from '@/lib/ticket-rules';
 import { TICKET_FORMATS, ticketFormat, ticketFormatInfo } from '@/lib/ticket-formats';
-import { roundToQuarter } from '@/lib/quarter';
+import { ceilToQuarter } from '@/lib/quarter';
+import MaterialPicker from '@/components/MaterialPicker';
 import SelfClock from '@/components/SelfClock';
 import { signOutHere } from '@/lib/sign-out';
 
@@ -276,8 +277,9 @@ export default function WorkOrderForm({
   const [meChecked, setMeChecked] = useState(false);
   const officeViewer = !!me && OFFICE_ROLES.includes(me.role) && !me.hauler_id;
   const isCrew = !officeViewer;
-  // Bone's own crew are on Bone's time clock; a lessor's driver is not.
-  const showDayStart = !!me && CREW_ROLES.includes(me.role) && !me.hauler_id;
+  // Clock in from the ticket: Bone's crew on Bone's clock, a hauling
+  // company's driver on their own company's.
+  const showDayStart = !!me && CREW_ROLES.includes(me.role);
   const driverView = !officeViewer || viewPref === 'driver';
   // The factoring app's bill of sale for a Factor Payment ticket. The hauler
   // signs it over there; completing the ticket requires the signature.
@@ -419,13 +421,15 @@ export default function WorkOrderForm({
   // server does the same on submit, so a posted time can't disagree.)
   useEffect(() => {
     if (!driverView || locked || !id || paper) return;
-    const start = toLocalInput(loadTotals.firstIn);
+    // The day starts when they tapped Arrived at job; the first Load in only
+    // stands in when they didn't.
+    const start = toLocalInput(arrived || loadTotals.firstIn);
     const stop = toLocalInput(loadTotals.lastOut);
     setDraft((d) => (d.start_at === start && d.stop_at === stop && d.driver_start_at === start && d.driver_end_at === stop
       ? d
       : { ...d, start_at: start, stop_at: stop, driver_start_at: start, driver_end_at: stop }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [driverView, locked, id, paper, loadTotals.firstIn, loadTotals.lastOut]);
+  }, [driverView, locked, id, paper, arrived, loadTotals.firstIn, loadTotals.lastOut]);
 
   // The job list refreshes whenever the driver comes back to the app: a job
   // the office created after the day started shows up without a reload.
@@ -604,26 +608,9 @@ export default function WorkOrderForm({
       const json = await res.json();
       if (!json.ok) { setError(json.error || 'Could not build the ticket PDF.'); return; }
 
-      let shared = false;
-      try {
-        const blob = await fetch(json.url).then((r) => r.blob());
-        const file = new File([blob], json.filename, { type: 'application/pdf' });
-        if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
-          await navigator.share({
-            files: [file],
-            title: 'Haul ticket',
-            text: [draft.job_number ? `Job ${draft.job_number}` : null, draft.job_date].filter(Boolean).join(' · '),
-          });
-          shared = true;
-        }
-      } catch (e) {
-        // Backing out of the share sheet is not an error worth showing.
-        if (e instanceof Error && e.name === 'AbortError') { setBusy(''); return; }
-      }
-      if (!shared) {
-        const tab = window.open('about:blank', '_blank');
-        if (tab) tab.location.href = json.url; else window.location.href = json.url;
-      }
+      // The PDF itself, the hard copy, opened in the phone's own viewer:
+      // from there it prints, saves or shares like any document.
+      window.location.href = json.url;
     } catch {
       setError('Network error — try again.');
     } finally {
@@ -666,7 +653,7 @@ export default function WorkOrderForm({
   // they arrived; the fix follows when the phone has one.
   async function stampArrived() {
     if (!id || locked || busy) return;
-    const at = roundToQuarter(new Date().toISOString());
+    const at = ceilToQuarter(new Date().toISOString());
     setError(''); setBusy('arrive'); setArrived(at); setArrivedGps(false);
     const ok = await saveArrival({ arrived_at: at, arrived_lat: null, arrived_lng: null, arrived_accuracy: null });
     setBusy('');
@@ -678,7 +665,7 @@ export default function WorkOrderForm({
   async function typeArrived() {
     if (!id || locked || !/^\d{2}:\d{2}$/.test(arrivalTime)) return;
     const day = draft.job_date || localToday();
-    const at = roundToQuarter(new Date(`${day}T${arrivalTime}:00`).toISOString());
+    const at = ceilToQuarter(new Date(`${day}T${arrivalTime}:00`).toISOString());
     setError(''); setBusy('arrive');
     const ok = await saveArrival({ arrived_at: at, arrived_lat: null, arrived_lng: null, arrived_accuracy: null });
     setBusy('');
@@ -785,7 +772,8 @@ export default function WorkOrderForm({
         : 'Saved.');
       pingTicketProgress(json.work_order?.id);
       onSaved?.(json.work_order as WorkOrder);
-      if (!id) router.replace(`/tickets/${json.work_order.id}`);
+      // The office's new ticket opens on the office's ticket page.
+      if (!id) router.replace(`${officeViewer ? '/work-orders' : '/tickets'}/${json.work_order.id}`);
       else router.refresh();
     } catch {
       setError('Network error — check your signal and try again.');
@@ -1054,8 +1042,7 @@ export default function WorkOrderForm({
             <div className="text-[10px] uppercase tracking-wide text-gray-500 whitespace-nowrap">Haul ticket{paper ? ' · paper copy' : ''}</div>
             {/* The form's own number once the ticket is in; the app's reference
                 small beneath it. */}
-            <div className="text-xl font-bold text-accent-400 tabular-nums whitespace-nowrap">{workOrder ? (formNumber(workOrder) || ticketLabel(workOrder)) : 'New'}</div>
-            {workOrder && formNumber(workOrder) && <div className="text-[10px] text-gray-500 tabular-nums">{ticketLabel(workOrder)}</div>}
+            <div className="text-xl font-bold text-accent-400 tabular-nums whitespace-nowrap">{workOrder ? ticketLabel(workOrder) : 'New'}</div>
           </div>
         </div>
 
@@ -1087,7 +1074,7 @@ export default function WorkOrderForm({
               </button>
             )}
             <div className="text-[10px] text-gray-500">
-              {arrived ? (arrivedGps ? 'on site · location saved' : 'on site · no location') : 'on site · prints on the ticket'}
+              {arrived ? (arrivedGps ? 'hours start here · location saved' : 'hours start here · no location') : 'tap when you get on site · hours start here'}
             </div>
             {id && !locked && (arrived ? (
               <div className="mt-1 flex gap-3 text-xs">
@@ -1108,15 +1095,15 @@ export default function WorkOrderForm({
               <button type="button" onClick={typeArrived} disabled={!!busy || !arrivalTime}
                 className="px-3 py-1.5 text-sm bg-brand-700 text-white rounded-md hover:bg-brand-900 disabled:opacity-50">Save time</button>
               <button type="button" onClick={() => setTypingArrival(false)} className="px-3 py-1.5 text-sm border border-gray-300 rounded-md hover:bg-gray-50">Cancel</button>
-              <span className="basis-full text-[10px] text-gray-500">Saved to the nearest 15 minutes.</span>
+              <span className="basis-full text-[10px] text-gray-500">Rounded up to the next 15 minutes.</span>
             </div>
           )}
           {!paper && (
             <>
-              <div className={`rounded-lg border px-3 py-2 ${preview.start_at ? 'border-emerald-200 bg-emerald-50' : 'border-dashed border-gray-300'}`}>
+              <div className={`rounded-lg border px-3 py-2 ${loadTotals.firstIn ? 'border-emerald-200 bg-emerald-50' : 'border-dashed border-gray-300'}`}>
                 <div className="text-[10px] uppercase tracking-wide text-gray-500">First load in</div>
-                <div className="text-lg font-bold tabular-nums">{preview.start_at ? clock(preview.start_at) : <span className="text-sm font-normal text-gray-500">not yet</span>}</div>
-                <div className="text-[10px] text-gray-500">hours start here</div>
+                <div className="text-lg font-bold tabular-nums">{loadTotals.firstIn ? clock(loadTotals.firstLoad ?? loadTotals.firstIn) : <span className="text-sm font-normal text-gray-500">not yet</span>}</div>
+                <div className="text-[10px] text-gray-500">{arrived ? 'first load' : 'hours start here until you tap Arrived'}</div>
               </div>
               <div className={`rounded-lg border px-3 py-2 ${preview.stop_at ? 'border-emerald-200 bg-emerald-50' : 'border-dashed border-gray-300'}`}>
                 <div className="text-[10px] uppercase tracking-wide text-gray-500">Last unload out</div>
@@ -1126,7 +1113,14 @@ export default function WorkOrderForm({
             </>
           )}
         </div>
-        <p className="text-[10px] text-gray-500 mt-1.5">All times are kept to the nearest 15 minutes.</p>
+        <p className="text-[10px] text-gray-500 mt-1.5">Job start rounds up to the next 15 minutes; the end rounds to the nearest. Your clock in is exact.</p>
+        {/* Dispatch's notes for this job: on screen only, never on the ticket. */}
+        {workOrder?.dispatch_notes && (
+          <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2">
+            <div className="text-[10px] uppercase tracking-wide text-amber-900 font-semibold">From dispatch</div>
+            <p className="text-sm text-amber-900 whitespace-pre-wrap">{workOrder.dispatch_notes}</p>
+          </div>
+        )}
 
         <div className="mt-3 text-sm">
           {isHauler ? (
@@ -1171,10 +1165,12 @@ export default function WorkOrderForm({
           {headRow('Job #', [draft.job_number, draft.phase_code ? `Phase ${draft.phase_code}` : null].filter(Boolean).join(' · '))}
           {headRow('Pit', draft.supplier ? <MapLink address={draft.supplier} /> : null)}
           {headRow('Job address', draft.job_address ? <MapLink address={draft.job_address} /> : null)}
-          <div className="grid grid-cols-[6.5rem_1fr] gap-2 py-0.5 items-center">
+          {headRow('Drop off', workOrder?.dropoff_address ? <MapLink address={workOrder.dropoff_address} /> : null)}
+          <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-2 py-0.5 items-center">
             <span className="text-gray-500">Material</span>
-            <input value={draft.material} onChange={(e) => set('material', e.target.value)} disabled={locked} placeholder="What's being hauled" className={input} />
+            <MaterialPicker value={draft.material} onChange={(v) => { set('material', v); quickSave({ material: v || null }); }} disabled={locked} className={`${input} w-full`} />
           </div>
+          <p className="text-[11px] text-gray-500">Switched materials partway through? Change it on the load.</p>
           {isHauler && !draft.order_id && !locked && (
             <div className="grid grid-cols-2 gap-2 mt-2">
               <label><span className={label}>Job #</span><input value={draft.job_number} onChange={(e) => set('job_number', e.target.value)} className={input} /></label>
@@ -1312,12 +1308,45 @@ export default function WorkOrderForm({
       )}
 
       <div className="bg-white border border-gray-200 rounded-lg p-4">
-        <label><span className={label}>Notes</span>
+        <label><span className={label}>Your notes (print on the ticket)</span>
           <textarea rows={2} value={draft.notes} onChange={(e) => set('notes', e.target.value)} disabled={locked} placeholder="Waits at the pit, scale down, detours…" className={input} />
         </label>
       </div>
 
       {paymentBlock}
+
+      {/* How the truck left the job. */}
+      {id && (
+        <div className="bg-white border border-gray-200 rounded-lg p-4">
+          <label><span className={label}>Signed out</span>
+            <select value={draft.signed_out_state}
+              onChange={(e) => {
+                const v = e.target.value;
+                const at = v ? new Date().toISOString() : null;
+                setDraft((d) => ({ ...d, signed_out_state: v, sign_out_at: toLocalInput(at) }));
+                quickSave({ signed_out_state: v || null, sign_out_at: at });
+              }}
+              disabled={locked} className={input}>
+              <option value="">— Loaded or empty? —</option>
+              <option value="loaded">Loaded</option>
+              <option value="empty">Empty</option>
+            </select>
+          </label>
+        </div>
+      )}
+
+      {id && (
+        <TicketSignature
+          path={signature}
+          signerName={signatureSigner.name}
+          signedAt={signatureSigner.at}
+          onChange={setSignature}
+          onSigned={(name, at) => setSignatureSigner({ name, at })}
+          readOnly={locked}
+          label="Driver signs"
+          hint="Type your name, then sign."
+        />
+      )}
 
       {id && !paper && (
         <TicketSignature
@@ -1336,7 +1365,7 @@ export default function WorkOrderForm({
         <div className="bg-white border border-gray-200 rounded-lg p-4 flex items-center justify-between gap-3 flex-wrap">
           <span className="text-sm text-gray-700">{foremanSignature && foremanSigner.name ? <>Signed by <strong>{foremanSigner.name}</strong>.</> : 'The ticket as a PDF, with the BOL photos behind it.'}</span>
           <button type="button" onClick={shareTicket} disabled={busy === 'share'} className="px-4 py-2 text-sm rounded-md border border-brand-700 text-brand-700 font-medium hover:bg-brand-50 disabled:opacity-50">
-            {busy === 'share' ? 'Building the PDF…' : 'Ticket PDF — view / share'}
+            {busy === 'share' ? 'Building the PDF…' : 'Open the ticket PDF'}
           </button>
         </div>
       )}
@@ -1433,7 +1462,7 @@ export default function WorkOrderForm({
           <label><span className={label}>Carrier (trucking company)</span>
             <input value={draft.trucking_company} onChange={(e) => set('trucking_company', e.target.value)} disabled={locked} className={input} />
           </label>
-          <label><span className={label}>Contractor / customer #</span>
+          <label><span className={label}>Customer account # (optional)</span>
             <input value={draft.customer_number} onChange={(e) => set('customer_number', e.target.value)} disabled={orderLocked} className={jobInput} />
           </label>
           <label><span className={label}>Job #</span>
@@ -1480,7 +1509,7 @@ export default function WorkOrderForm({
         <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-500 mb-3">Material &amp; truck</h2>
         <div className="grid grid-cols-2 gap-3">
           <label><span className={label}>Material</span>
-            <input value={draft.material} onChange={(e) => set('material', e.target.value)} disabled={locked} className={input} />
+            <MaterialPicker value={draft.material} onChange={(v) => set('material', v)} disabled={locked} className={`${input} w-full`} />
           </label>
           <label><span className={label}>Pit address</span>
             <input value={draft.supplier} onChange={(e) => set('supplier', e.target.value)} disabled={locked} className={input} />
@@ -1700,9 +1729,15 @@ export default function WorkOrderForm({
       )}
 
       <div className="bg-white border border-gray-200 rounded-lg p-4">
-        <label><span className={label}>Notes</span>
+        <label><span className={label}>Notes (print on the ticket)</span>
           <textarea rows={3} value={draft.notes} onChange={(e) => set('notes', e.target.value)} disabled={locked} className={input} />
         </label>
+        {workOrder?.dispatch_notes && (
+          <p className="text-xs text-gray-600 mt-2"><strong>Dispatch notes to the driver</strong> (not printed): {workOrder.dispatch_notes}</p>
+        )}
+        {workOrder?.dropoff_address && (
+          <p className="text-xs text-gray-600 mt-1"><strong>Drop off:</strong> <MapLink address={workOrder.dropoff_address} /></p>
+        )}
       </div>
 
       {paymentBlock}

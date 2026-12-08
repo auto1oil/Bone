@@ -1,4 +1,5 @@
 'use client';
+import MaterialPicker from '@/components/MaterialPicker';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { createClient } from '@/lib/supabase-browser';
 import {
@@ -23,7 +24,7 @@ import { sv, sn, type BolScan } from '@/lib/fleet-scan';
 // The paper form is a 7-column grid, which is unusable on a phone, so each
 // load is a card instead. Same information, one thumb.
 
-export type LoadTotals = { loads: number; tons: number; firstIn: string | null; lastOut: string | null; lastUnload?: string | null };
+export type LoadTotals = { loads: number; tons: number; firstIn: string | null; lastOut: string | null; lastUnload?: string | null; firstLoad?: string | null };
 
 type Props = {
   workOrderId: string;
@@ -571,14 +572,14 @@ export default function LoadLines({ workOrderId, locked = false, onTotalsChange,
             />
           </label>
           <label className="col-span-2">
-            <span className="block text-[11px] text-gray-500 mb-0.5">Material</span>
-            <input
-              key={`mat-${load?.material ?? ''}`}
-              defaultValue={load?.material || ''}
-              placeholder={defaultMaterial || undefined}
-              onBlur={(e) => setField(loadNo, 'material', e.target.value.trim())}
+            <span className="block text-[11px] text-gray-500 mb-0.5">Material on this load</span>
+            {/* Switched materials partway through the day? Pick it on the load. */}
+            <MaterialPicker
+              value={load?.material || ''}
+              onChange={(v) => setField(loadNo, 'material', v)}
               disabled={locked}
-              className={input}
+              className={`${input} w-full`}
+              blankLabel={defaultMaterial ? `Same as the ticket (${defaultMaterial})` : '— Pick the material —'}
             />
           </label>
           <div>

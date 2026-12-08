@@ -9,6 +9,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { yardStamp } from '@/lib/yard-time';
+import { ticketLabel } from '@/lib/work-orders';
 
 export const EVENT_KINDS = {
   sent_to_driver: 'Sent to the driver',
@@ -47,7 +48,11 @@ export function eventTone(kind: string): string {
   return 'bg-gray-50 text-gray-700 border-gray-200';
 }
 
-type TicketRef = { id: string; ticket_no?: number | null; job_name?: string | null; job_number?: string | null };
+type TicketRef = {
+  id: string; ticket_no?: number | null; job_name?: string | null; job_number?: string | null;
+  paper?: boolean | null; ticket_number?: string | null; paper_dup?: number | null;
+  ticket_format?: string | null; form_no?: number | null; form_no_format?: string | null;
+};
 
 export async function logTicketEvent(
   db: SupabaseClient,
@@ -66,7 +71,7 @@ export async function logTicketEvent(
       actor_id: actor?.id ?? null,
       actor_name: actor?.name ?? null,
       detail: detail ? String(detail).slice(0, 500) : null,
-      ticket_label: ticket.ticket_no != null ? `HT-${ticket.ticket_no}` : null,
+      ticket_label: ticket.ticket_no != null || ticket.form_no != null ? ticketLabel(ticket) : null,
       job: ticket.job_name || (ticket.job_number ? `Job ${ticket.job_number}` : null),
     });
   } catch { /* the change it describes already happened */ }

@@ -16,6 +16,7 @@ import type { WorkOrder, WorkOrderLoad } from '@/lib/work-orders';
 export const JOB_FACT_FIELDS = [
   'business_id', 'customer_number', 'job_number', 'job_name', 'job_address',
   'supplier', 'phase_code', 'fsr', 'rate', 'rate_unit', 'travel_hours', 'min_hours',
+  'dropoff_address', 'dispatch_notes',
 ] as const;
 
 export function jobFacts(o: JobOrder): Record<string, unknown> {
@@ -33,6 +34,11 @@ export function jobFacts(o: JobOrder): Record<string, unknown> {
     rate_unit: o.rate_unit,
     travel_hours: o.travel_hours,
     min_hours: o.min_hours ?? null,
+    // Where the trucks dump, shown to the driver as a map pin.
+    dropoff_address: o.dropoff_address ?? null,
+    // Dispatch's notes for the driver: shown on the ticket screen, never
+    // printed on the ticket.
+    dispatch_notes: o.driver_notes ?? null,
   };
 }
 

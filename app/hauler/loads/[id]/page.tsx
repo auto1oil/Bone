@@ -133,7 +133,7 @@ export default function HaulerLoadDetailPage() {
       });
       const json = await res.json();
       if (!json.ok) { setError(json.error || 'Could not assign that driver.'); return; }
-      setMsg('Driver updated — the ticket follows them.');
+      setMsg('Sent — the driver gets a notification and the ticket is in their list.');
       refresh();
     } catch {
       setError('Network error — try again.');
@@ -322,6 +322,14 @@ export default function HaulerLoadDetailPage() {
               ))}
             </select>
           </label>
+          {/* Picking the same driver doesn't change a dropdown, so re-sending
+              has its own button. */}
+          {load.driver_id && (
+            <button onClick={() => assignDriver(load.driver_id!)} disabled={busy}
+              className="px-3 py-1.5 text-sm rounded-md border border-brand-700 text-brand-700 font-medium disabled:opacity-50">
+              {busy ? 'Sending…' : 'Send to the driver again'}
+            </button>
+          )}
           {load.work_order_id ? (
             <Link href={`/tickets/${load.work_order_id}`}
               className="inline-block px-4 py-2 text-sm rounded-md bg-brand-700 text-white font-medium hover:bg-brand-900">

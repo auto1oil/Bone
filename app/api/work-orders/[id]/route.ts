@@ -15,7 +15,7 @@ import { loadOrder, jobPickProblem, jobFacts, noJobFacts, finishProblem, JOB_FAC
 import { logTicketEvent, describeChanges } from '@/lib/ticket-events';
 import { STATUS_LABEL, type WorkOrderStatus } from '@/lib/work-orders';
 import type { TicketInvoice } from '@/lib/invoices';
-import { roundTicketTimes } from '@/lib/quarter';
+import { roundTicketTimes, ceilToQuarter } from '@/lib/quarter';
 import { withCustomerName } from '@/lib/ticket-customer';
 import { withOrderMismatch } from '@/lib/order-match';
 import { requestBillOfSale, checkFactoringLink, sendTicketProgress } from '@/lib/factoring';
@@ -185,9 +185,13 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     // copy has no stamps; its hours are the typed total.
     const paper = !!({ ...before, ...patch } as { paper?: boolean }).paper;
     const { firstIn, lastOut } = stampSpan(loads);
-    if (!paper && firstIn && lastOut) {
-      patch.start_at = firstIn; patch.stop_at = lastOut;
-      patch.driver_start_at = firstIn; patch.driver_end_at = lastOut;
+    // The day starts when the driver tapped "Arrived at job" (rounded up to
+    // the quarter hour); the first Load in only stands in when they didn't.
+    const arrived = ceilToQuarter((patch.arrived_at as string | null | undefined) ?? before.arrived_at ?? null);
+    const start = arrived || firstIn;
+    if (!paper && start && lastOut) {
+      patch.start_at = start; patch.stop_at = lastOut;
+      patch.driver_start_at = start; patch.driver_end_at = lastOut;
     }
     if (paper) { patch.start_at = null; patch.stop_at = null; }
   }

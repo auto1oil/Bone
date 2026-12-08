@@ -356,6 +356,8 @@ export default function AdminHoursPage() {
       .from('profiles')
       .select('id, full_name, email, role, remote_clock')
       .in('role', ['driver', 'office', 'contractor', 'mechanic', 'labor', 'admin', 'master_admin'])
+      // A hauling company's people are on their company's clock, not Bone's.
+      .is('hauler_id', null)
       .order('role')
       .order('full_name');
     setPeople((data as Person[]) || []);

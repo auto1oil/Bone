@@ -135,7 +135,7 @@ async function notifyHaulerBatch(haulerId: string, count: number, by: string) {
   try {
     const db = createAdminClient();
     const { data: people } = await db
-      .from('profiles').select('id').eq('hauler_id', haulerId);
+      .from('profiles').select('id').eq('hauler_id', haulerId).eq('role', 'hauler');
     const ids = ((people as { id: string }[]) || []).map((p) => p.id);
     if (ids.length === 0) return;
     const title = `${count} loads offered`;
@@ -155,7 +155,7 @@ async function notifyHaulerBatch(haulerId: string, count: number, by: string) {
   }
 }
 
-// Tell everyone who signs in for that hauler company that a load is waiting.
+// Tell the company's own logins (not its drivers) that a load is waiting.
 // Best-effort: a push or notification failure must not lose the load.
 async function notifyHauler(load: HaulerLoad, by: string) {
   try {
@@ -163,7 +163,10 @@ async function notifyHauler(load: HaulerLoad, by: string) {
     const { data: people } = await db
       .from('profiles')
       .select('id')
-      .eq('hauler_id', load.hauler_id);
+      .eq('hauler_id', load.hauler_id)
+      // The company decides who drives; its drivers hear about a load when
+      // it is handed to them, not when it is offered.
+      .eq('role', 'hauler');
     const ids = ((people as { id: string }[]) || []).map((p) => p.id);
     if (ids.length === 0) return;
 

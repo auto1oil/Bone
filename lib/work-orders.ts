@@ -182,6 +182,10 @@ export type WorkOrder = {
   bos_reset_at: string | null;
   // The generated haul-ticket PDF in the work-tickets bucket.
   ticket_pdf_path: string | null;
+  // From the order: where the trucks dump, and dispatch's notes for the
+  // driver (shown on screen, never printed). Written by the server.
+  dropoff_address?: string | null;
+  dispatch_notes?: string | null;
   notes: string | null;
   created_at: string;
   updated_at: string;
@@ -191,8 +195,23 @@ export type WorkOrder = {
 // weighed. Every stamp keeps the GPS fix taken at the same moment — the time
 // alone settles nothing when a driver and a foreman remember a day
 // differently.
-// The ticket's own number as people say it.
-export function ticketLabel(wo: { ticket_no?: number | null; id?: string | null }): string {
+// The ticket's number as people say it: the number of the form it prints on
+// (continuing that company's paper pad). The app's own HT reference is only
+// the fallback, for a ticket the database hasn't numbered yet.
+export function ticketLabel(wo: {
+  ticket_no?: number | null; id?: string | null;
+  paper?: boolean | null; ticket_number?: string | null; paper_dup?: number | null;
+  ticket_format?: string | null; form_no?: number | null; form_no_format?: string | null;
+}): string {
+  const n = formNumber(wo);
+  if (n) return `#${n}`;
+  return htLabel(wo);
+}
+
+// The app's internal reference (HT-n). Kept for the records that link
+// tickets together (history lines, paper-clash marks); not shown as the
+// ticket's number.
+export function htLabel(wo: { ticket_no?: number | null; id?: string | null }): string {
   if (wo.ticket_no != null) return `HT-${wo.ticket_no}`;
   return wo.id ? wo.id.slice(0, 6).toUpperCase() : 'New';
 }
@@ -255,14 +274,14 @@ export type WorkOrderLoad = {
 // at the site. (The stamps themselves stay to the minute.)
 // lastUnload is the last Unload out as it was tapped, to the minute: a
 // load's own time, shown as such.
-export function stampSpan(loads: Pick<WorkOrderLoad, 'load_in_at' | 'unload_out_at'>[]): { firstIn: string | null; lastOut: string | null; lastUnload: string | null } {
+export function stampSpan(loads: Pick<WorkOrderLoad, 'load_in_at' | 'unload_out_at'>[]): { firstIn: string | null; lastOut: string | null; lastUnload: string | null; firstLoad: string | null } {
   let firstIn: string | null = null;
   let lastOut: string | null = null;
   for (const l of loads) {
     if (l.load_in_at && (!firstIn || l.load_in_at < firstIn)) firstIn = l.load_in_at;
     if (l.unload_out_at && (!lastOut || l.unload_out_at > lastOut)) lastOut = l.unload_out_at;
   }
-  return { firstIn: roundToQuarter(firstIn), lastOut: roundToQuarter(lastOut), lastUnload: lastOut };
+  return { firstIn: roundToQuarter(firstIn), lastOut: roundToQuarter(lastOut), lastUnload: lastOut, firstLoad: firstIn };
 }
 
 // The four stamps in the order they happen on a run.
@@ -301,6 +320,7 @@ export const EDITABLE_FIELDS = [
   'start_at', 'stop_at', 'travel_hours', 'down_hours', 'extra_hours', 'report_time', 'rate', 'rate_unit',
   'paper', 'paper_hours', 'paper_loads', 'ticket_format',
   'arrived_at', 'arrived_lat', 'arrived_lng', 'arrived_accuracy',
+  'dropoff_address', 'dispatch_notes',
   'tonnage', 'tonnage_type', 'ticket_photo_path', 'short_ticket_path',
   'signature_path', 'contractor_id', 'payment_method', 'notes',
 ] as const;
@@ -313,8 +333,8 @@ export const EDITABLE_FIELDS = [
 export const ORDER_LOCKED_FIELDS = [
   'customer_number', 'job_number', 'job_name', 'job_address', 'phase_code',
   'claim_number', 'fsr', 'rate', 'rate_unit',
-  // Where the trucks load is the job's too, not the driver's to move.
-  'supplier',
+  // Where the trucks load and dump is the job's too, not the driver's to move.
+  'supplier', 'dropoff_address',
 ] as const;
 
 // What ties a ticket to its job, its customer and its company. Nobody but
@@ -323,6 +343,8 @@ export const ORDER_LOCKED_FIELDS = [
 // (which the route writes itself), and the start time is dispatch's.
 export const TICKET_LINK_FIELDS = [
   'business_id', 'customer_id', 'hauler_id', 'hauler_load_id', 'report_time',
+  // Dispatch's notes to the driver are dispatch's to write.
+  'dispatch_notes',
 ] as const;
 
 const NUMERIC_FIELDS = new Set([

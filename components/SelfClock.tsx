@@ -132,7 +132,7 @@ export default function SelfClock({ variant = 'card' }: { variant?: 'card' | 'bo
       {err && <p className="text-xs text-red-600 mt-2">{err}</p>}
       <p className="text-[11px] text-gray-400 mt-2">
         Your location is saved with each clock in and out for the office. Drivers can clock in from anywhere; shop staff
-        need to be at a work site. Times are kept to the nearest 15 minutes.
+        need to be at a work site.
       </p>
     </div>
   );
